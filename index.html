@@ -1,0 +1,388 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Due Sheet</title><meta name="description" content="Make today count. Turns your Canvas assignment emails into a plan."><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="apple-mobile-web-app-title" content="Due Sheet">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#f2f3f5">
+<script>document.documentElement.dataset.theme=localStorage.dsTheme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--bg:#f2f3f5;--sf:#fff;--ink:#111318;--mut:#6a7080;--hair:#e2e4e9;--soft:#eceef2;--ac:#ff4a1c;--onA:#fff;--red:#e5334b;--hl:#ffe14d;--ts:80%;--tb:92%;--tx:30%;--ccl:44%;--f:"Bricolage Grotesque",system-ui,-apple-system,"Noto Sans TC",sans-serif;--paper:var(--bg);--rule:var(--hair);--green:var(--ink);--pri:var(--ac);--onP:var(--onA);--h:var(--f)}
+[data-theme=dark]{--bg:#0d0e11;--sf:#16181c;--ink:#f1f2f5;--mut:#9097a6;--hair:#262a31;--soft:#1f2228;--ac:#ff6a45;--onA:#16181c;--red:#ff7a8c;--hl:#ffd84a;--ts:32%;--tb:24%;--tx:80%;--ccl:64%}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--f);letter-spacing:-.005em;-webkit-font-smoothing:antialiased;padding-bottom:130px;transition:background-color .3s,color .3s}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;transition:transform .12s,background-color .2s}button:active{transform:scale(.96)}
+header{max-width:760px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 18px 8px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+h1{font:700 26px/1.1 var(--f);letter-spacing:-.025em;margin:0}header p{margin:4px 0 0;color:var(--mut);font-size:14px;max-width:36ch}.tools{display:flex;gap:8px;align-items:center}
+.ghost{background:var(--soft);border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px}.seg button{padding:6px 13px;border-radius:999px;font-weight:600;font-size:14px;color:var(--mut)}.seg button.on{background:var(--sf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+main{max-width:760px;margin:auto;padding:0 18px}
+h2{font:700 20px/1.2 var(--f);letter-spacing:-.015em;margin:28px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}h2 small{font:500 14px var(--f);color:var(--mut)}
+.wk{display:flex;gap:5px;align-items:stretch;margin:10px 0 6px}.wk .nv{padding:0 10px;font-size:20px}
+.wk .d{flex:1;display:grid;justify-items:center;gap:1px;padding:9px 0 7px;border-radius:16px;background:var(--sf)}.wk .d small{color:var(--mut);font-size:12px;font-weight:600}.wk .d b{font-size:19px;font-weight:700}
+.wk .d i{width:5px;height:5px;border-radius:50%;background:var(--ac)}.wk .d.today b{color:var(--ac)}.wk .d.on{background:var(--ink);color:var(--bg)}.wk .d.on small{color:var(--bg);opacity:.7}
+.tl{position:relative;background:var(--sf);border-radius:22px;overflow:hidden}.tl .hr{position:absolute;left:0;right:0;border-top:1px solid var(--hair);font-size:11px;color:var(--mut);padding:2px 0 0 12px}
+.bl{position:absolute;left:58px;right:12px;top:0;bottom:0}.now{position:absolute;left:50px;right:0;border-top:2px solid var(--ac);z-index:2}.now:before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--ac)}
+.tl .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.blk{position:absolute;border-radius:12px;padding:6px 8px;background:hsl(var(--c) var(--ts) var(--tb));border-left:4px solid hsl(var(--c) 70% var(--ccl));display:flex;gap:8px;align-items:flex-start;overflow:hidden;animation:rise .45s both}
+.blk b{font-size:14px;font-weight:600;line-height:1.25;display:block}.blk small{display:block;color:var(--mut);font-size:12px}.blk.dn{opacity:.55}.blk.dn b{text-decoration:line-through}
+.ck{width:22px;height:22px;flex:none;border:2px solid var(--mut);border-radius:7px;padding:0;display:grid;place-items:center;margin:auto;transition:background-color .2s,border-color .2s}.dn .ck{background:var(--ac);border-color:var(--ac);color:var(--onA)}
+.ck svg{width:15px;height:15px}.blk .ck{margin:1px 0 0}.tk{stroke-dasharray:50;stroke-dashoffset:0}.just .tk{stroke-dashoffset:50;animation:draw .4s .05s ease-out forwards}@keyframes draw{to{stroke-dashoffset:0}}
+.list{background:var(--sf);border-radius:20px;padding:0 6px}
+.ln{display:grid;grid-template-columns:44px 1fr auto;align-items:center;min-height:52px;border-bottom:1px solid var(--hair)}.ln:last-child{border:0}
+.ln>.t{padding:8px 4px;min-width:0}.tt{font-weight:600}.sb{color:var(--mut);font-size:13px}.ln>.m{padding:0 10px 0 6px;white-space:nowrap}
+.m{color:var(--mut);font-size:13px}.late{color:var(--red);font-weight:600}.soon{color:var(--ac);font-weight:600}.dn .tt{text-decoration:line-through;color:var(--mut)}.dn .m{opacity:.6}
+.chip{display:inline-block;margin-left:8px;font-size:12px;font-weight:600;padding:1px 9px;border-radius:999px;background:hsl(var(--c) var(--ts) var(--tb));color:hsl(var(--c) 55% var(--tx))}
+.pri{background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 20px;font-weight:600}.sec{background:var(--soft);border-radius:999px;padding:9px 16px;font-weight:600}
+input,select{font:inherit;color:inherit;background:var(--soft);border:2px solid transparent;border-radius:12px;padding:10px 12px;min-width:0;transition:border-color .2s}input:focus,select:focus{outline:0;border-color:var(--ac)}
+.add{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.add>input:first-child{flex:1 1 100%;font-size:17px}
+.pn,details.pn{background:var(--sf);border-radius:20px;padding:0 16px;margin:16px 0}details.pn[open]{padding-bottom:14px}
+summary{display:flex;align-items:center;gap:10px;padding:14px 0;cursor:pointer;list-style:none;font-weight:700;font-size:16px}summary::-webkit-details-marker{display:none}summary b{flex:1}summary small{font-weight:500;color:var(--mut)}
+summary:after{content:"";width:8px;height:8px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .25s}details[open] summary:after{transform:rotate(-135deg)}
+.ln.ib{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 0}.ln.ib .t{padding:0;flex:1 1 150px}
+.grid{background:var(--sf);border-radius:20px;overflow-x:auto}
+.gr{display:grid;grid-template-columns:34px 44px minmax(190px,2.4fr) minmax(110px,1fr) 204px 64px 128px 72px 38px;min-width:900px;align-items:center;border-bottom:1px solid var(--hair)}.gr:last-child{border:0}
+.gh{color:var(--mut);font-size:12px;font-weight:600}.gh b{padding:10px 8px}.gr input{background:transparent;border-radius:8px;width:100%;font-weight:500;padding:11px 8px}.gr input:focus{background:var(--soft)}
+.gr.dn input{opacity:.5;text-decoration:line-through}.rn{align-self:stretch;display:grid;place-items:center;color:var(--mut);font-size:12px}.x{color:var(--mut);font-size:20px}.gr span{padding:0 8px;font-size:13px;color:var(--mut)}.gs em{display:none}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal>*{min-height:60px;padding:6px;border-radius:14px;background:var(--sf);text-align:left}
+.cal .wd{background:none;min-height:0;text-align:center;color:var(--mut);font-size:12px;font-weight:600;padding:0}.day{display:flex;flex-direction:column;gap:4px}.day b{font-weight:600}.day.out{background:none}
+.day.today b{color:var(--ac)}.day.sel{background:var(--ink);color:var(--bg)}.day i{display:block;height:4px;border-radius:2px;background:hsl(var(--c,200) 70% var(--ccl))}.day i.od{background:var(--red)}
+.nav2{display:flex;align-items:center;gap:8px;margin:24px 0 12px}.nav2 h2{margin:0;flex:1}
+.ch{width:100%;display:block;margin:8px 0}.gl{stroke:var(--hair)}.vl{font:600 11px var(--f);fill:var(--ink)}.al{font:11px var(--f);fill:var(--mut)}
+#arena{position:relative;height:320px;border-radius:24px;background:var(--sf) radial-gradient(var(--hair) 1.5px,transparent 1.5px) 0 0/22px 22px;overflow:hidden;touch-action:manipulation}
+#dot{position:absolute;width:56px;height:56px;border-radius:50%;background:var(--ac)}
+.cc{background:var(--sf);border-radius:20px;padding:2px 16px 16px;margin:14px 0}.cc h2{margin-top:14px}.cc p{color:var(--mut);margin:4px 0 12px}.cc a{color:var(--ac);font-weight:600}.fl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.fl input{flex:1 1 200px}
+.in>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}.in>:nth-child(2){animation-delay:.06s}.in>:nth-child(3){animation-delay:.12s}.in>:nth-child(n+4){animation-delay:.18s}@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(420px,calc(100% - 28px));display:flex;padding:5px;background:var(--sf);border:1px solid var(--hair);border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.1);z-index:5}
+nav button{flex:1;position:relative;z-index:1;padding:12px 0;font-weight:600;font-size:14px;color:var(--mut);transition:color .25s}nav button.on{color:var(--bg)}
+#pill{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/4);border-radius:19px;background:var(--ink);transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .2s}
+#fab{display:none;position:fixed;right:max(18px,calc(50% - 360px));bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--ac);color:var(--onA);font-size:30px;line-height:1;place-items:center;z-index:6;box-shadow:0 8px 20px -4px var(--ac)}
+#modal{position:fixed;inset:0;z-index:30;display:none}#modal.on{display:block}.scrim{position:absolute;inset:0;background:rgba(0,0,0,.4);animation:fade .2s}@keyframes fade{from{opacity:0}}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:auto;background:var(--sf);border-radius:28px 28px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));animation:up .32s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(100%)}}
+.grab{width:38px;height:5px;border-radius:9px;background:var(--hair);margin:0 auto 14px}.sheet h2{margin-top:0}
+.seg+.x{display:none}.add .seg{background:var(--soft)}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;display:none;z-index:40;max-width:90%;text-align:center}
+@media(max-width:700px){.grid{background:none;overflow:visible}.gh{display:none}
+.gr,.gr:last-child{min-width:0;grid-template-columns:40px 1fr 1fr 70px 34px;grid-template-areas:"ck gt gt gt x" ". gc gc ge ." ". gd gd gd ." ". gs gs gf .";background:var(--sf);border:0;border-radius:18px;padding:8px 0;margin-bottom:8px}
+.gr .rn{display:none}.gr .ck{grid-area:ck}.gt{grid-area:gt;font-weight:700!important}.gc{grid-area:gc}.gd{grid-area:gd}.ge{grid-area:ge}.gs{grid-area:gs}.gs em{display:inline;font-style:normal}.gf{grid-area:gf;text-align:right}.gr .x{grid-area:x}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style><script>(()=>{const LS=localStorage,te=new TextEncoder(),td=new TextDecoder(),ITER=600000,NATIVE=()=>!!(window.dsNative&&dsNative.lockUnlock);
+let dataKey=null,fileHex='',pend=null,tm=0,tries=0,gsConnected=false;
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)},ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join('');
+const derive=async(pw,salt,iter)=>{const km=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},km,512))};
+const aes=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+const seal=async(k,txt)=>{const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(txt))),o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return b64(o)};
+const open=async(k,s)=>{const u=ub64(s);return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12)))};
+const blank=()=>({tasks:[],cfg:{},best:0}),sleep=ms=>new Promise(r=>setTimeout(r,ms)),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,nm=s=>String(s||'').trim().toLowerCase(),esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),nerr=e=>String(e&&e.message||e).replace(/^Error invoking remote method '[^']+': (?:Error: )?/,'');
+async function setLock(pw,name){const old=LS.ds_lock?JSON.parse(LS.ds_lock):{},salt=crypto.getRandomValues(new Uint8Array(16)),bits=await derive(pw,salt,ITER),k=await aes(bits.slice(0,32));LS.ds_lock=JSON.stringify({v:2,name:name!==undefined?name:old.name,salt:b64(salt),iter:ITER,check:await seal(k,'ds-ok')});dataKey=k;fileHex=hex(bits.slice(32));return bits}
+async function check(pw){const L=JSON.parse(LS.ds_lock),bits=await derive(pw,ub64(L.salt),L.iter),k=await aes(bits.slice(0,32));try{if(await open(k,L.check)!=='ds-ok')return null}catch(e){return null}return{k,bits}}
+const flush=async()=>{if(tm){clearTimeout(tm);tm=0}if(pend&&dataKey){try{LS.ds_data=await seal(dataKey,JSON.stringify(pend))}catch(e){}}};
+const DSLOCK=window.DSLOCK={save(S){pend=S;if(!tm)tm=setTimeout(()=>{tm=0;flush()},40)},
+ async lock(){await flush();try{if(NATIVE())await dsNative.lockLock()}catch(e){}dataKey=null;pend=null;location.reload()},
+ getAuto(){return+LS.ds_autolock||0},autoLock(m){LS.ds_autolock=String(+m||0)},
+ async change(cur,nw,conf){if(!(await check(cur)))return'The current password is wrong.';if(nw.length<6)return'Use at least 6 characters.';if(nw!==conf)return'The new passwords do not match.';
+  const old=fileHex,S0=pend||window.S;await setLock(nw);pend=S0;await flush();try{if(NATIVE())await dsNative.lockRekey(old,fileHex)}catch(e){}return null}};
+const CSS=`#ds-lock{position:fixed;inset:0;z-index:2147483647;display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;gap:2vw;padding:3vh 3vw;background:#F7F2FF;color:#1c1233;font:16px/1.45 "Fraunces",Georgia,serif;overflow:hidden;--ink:#1c1233;--gold:#F2C94C;--gold2:#C9962B;--gold3:#F7D774}
+#ds-lock:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(28,18,51,.09) 1.3px,transparent 1.6px);background-size:16px 16px;pointer-events:none}
+#ds-lock *{box-sizing:border-box}#ds-lock button{font:inherit;color:inherit;cursor:pointer}
+#ds-lock .gal,#ds-lock .stage{min-width:0}#ds-lock .gal{position:relative;z-index:1;display:grid;justify-items:center;gap:26px;width:100%;transition:opacity .6s}
+#ds-lock .fr{position:relative;width:min(100%,400px,calc(70vh * .77));aspect-ratio:400/520;border:3px solid var(--ink);background:#b7cbbd;box-shadow:0 0 0 8px var(--gold),0 0 0 11px var(--ink),16px 20px 0 11px rgba(28,18,51,.22)}
+#ds-lock .fr svg{display:block;width:100%;height:100%}
+#ds-lock .pl{border:2px solid var(--ink);background:#FBF7FF;padding:8px 18px;font:italic 600 15px "Fraunces",Georgia,serif;box-shadow:3px 3px 0 var(--ink);text-align:center}#ds-lock .pl small{display:block;font:500 11px "JetBrains Mono",monospace;color:#5b4f7c;font-style:normal}
+#ml .lid{transform:translateY(var(--lid,-22px));transition:transform .5s cubic-bezier(.3,.7,.2,1)}#ml.closed{--lid:0px}#ml.peek{--lid:-10px}
+#ml .iris{transform:translate(calc(var(--ix,0)*3px),calc(var(--iy,0)*1.6px));transition:transform .12s}
+#ml .sm,#ml .fl{transition:opacity .35s}#ml .fl{opacity:0}#ml.sad .sm{opacity:0}#ml.sad .fl{opacity:1}
+#ds-lock .stage{position:relative;z-index:1;width:100%;display:grid;place-items:center}
+#ds-lock .door{position:relative;aspect-ratio:400/540;height:min(84vh,600px);max-width:100%;perspective:1400px;transition:transform .9s cubic-bezier(.6,0,.2,1),opacity .6s}
+#ds-lock .panel{z-index:2;position:absolute;inset:0;background:#FBF7FF;border:2px solid var(--ink);box-shadow:0 0 0 6px #FBF7FF,0 0 0 9px #7257FF,12px 16px 0 9px rgba(28,18,51,.22);display:grid;align-content:center;padding:9% 10%;transition:opacity .5s}
+#ds-lock .panel>*{transition:opacity .35s}#ds-lock .door.deco .panel>*{opacity:0}
+#ds-lock h1{margin:0 0 2px;font:italic 600 clamp(30px,3.4vw,42px)/1.05 "Fraunces",Georgia,serif;letter-spacing:-.02em;background:linear-gradient(100deg,#7257FF,#FF4F87,#FF7043,#7257FF);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:dssh 7s linear infinite}@keyframes dssh{to{background-position:300% 0}}
+#ds-lock .sub{margin:0 0 18px;color:#5b4f7c;font-style:italic}
+#ds-lock label{display:block;margin:0 0 4px;font:italic 600 15px "Fraunces",Georgia,serif}
+#ds-lock .fld{position:relative;margin-bottom:14px}
+#ds-lock input{width:100%;padding:11px 12px;border:2px solid var(--ink);border-radius:3px;background:#fff;color:var(--ink);font:500 15px "JetBrains Mono",ui-monospace,monospace;outline:0}#ds-lock input:focus{box-shadow:3px 3px 0 #7257FF}
+#ds-lock .eye{position:absolute;right:6px;bottom:6px;border:0;background:none;font:600 12px "JetBrains Mono",monospace;color:#5b4f7c;padding:4px 6px;text-decoration:underline}
+#ds-lock .go{width:100%;padding:12px;border:2px solid var(--ink);border-radius:3px;background:#D4461E;color:#fff;font:italic 600 19px "Fraunces",Georgia,serif;box-shadow:3px 3px 0 var(--ink);transition:transform .1s,box-shadow .1s}#ds-lock .go:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}#ds-lock .go:disabled{opacity:.6;cursor:default}
+#ds-lock .e{min-height:22px;margin:10px 0 0;color:#B0123F;font:500 13px "JetBrains Mono",monospace}
+#ds-lock .fgt{justify-self:start;margin-top:6px;border:0;background:none;color:#5b4f7c;font-size:14px;font-style:italic;text-decoration:underline;padding:0}
+#ds-lock .z{margin-top:12px;padding-top:12px;border-top:2px dashed var(--ink);font-size:13px}#ds-lock .z input{margin:6px 0}#ds-lock .z button{width:100%;padding:9px;border:2px solid var(--ink);background:#B0123F;color:#fff;font-style:italic;font-weight:600}
+#ds-lock .panel.bad{animation:dsshake .4s}@keyframes dsshake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+#ds-lock .fsv{opacity:0;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:visible}
+#ds-lock .leaf{position:absolute;top:16.667%;bottom:5.556%;width:44%;z-index:3;opacity:0;transition:transform 1.1s cubic-bezier(.55,0,.2,1)}#ds-lock .leaf svg{display:block;width:100%;height:100%;overflow:visible}
+#ds-lock .leaf.L{left:6%;transform-origin:0 50%}#ds-lock .leaf.R{right:6%;transform-origin:100% 50%}
+#ds-lock .behind{position:absolute;left:6%;right:6%;top:16.667%;bottom:5.556%;z-index:1;opacity:0;overflow:hidden;background:#b7cbbd}#ds-lock .behind>svg{position:absolute;inset:0;width:100%;height:100%}
+#ds-lock .dr{stroke-dasharray:1;stroke-dashoffset:1}#ds-lock .gd{fill-opacity:0;transition:fill-opacity .7s}
+#ds-lock .door.deco .leaf{opacity:1}#ds-lock .door.deco .fsv{opacity:1}#ds-lock .door.deco .dr{animation:dsdraw 1.1s cubic-bezier(.3,.6,.2,1) forwards;animation-delay:calc(var(--d,0)*1s)}@keyframes dsdraw{to{stroke-dashoffset:0}}
+#ds-lock .door.gold .gd{fill-opacity:1}
+#ds-lock .door.open .panel{opacity:0;transition:none}#ds-lock .door.open .behind{opacity:1}
+#ds-lock .door.open .leaf.L{transform:rotateY(-82deg)}#ds-lock .door.open .leaf.R{transform:rotateY(82deg)}
+#ds-lock .cp{position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);background:rgba(251,247,255,.94);border:2px solid var(--ink);box-shadow:5px 6px 0 var(--ink);padding:18px 16px;text-align:center;opacity:0;pointer-events:none;transition:opacity .5s}#ds-lock .cp.on{opacity:1;pointer-events:auto}
+#ds-lock .cp h2{margin:0 0 4px;font:italic 600 24px/1.1 "Fraunces",Georgia,serif}#ds-lock .cp p{margin:0 0 12px;color:#5b4f7c;font-size:14px;font-style:italic}
+#ds-lock .gb{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px;border:2px solid var(--ink);background:#fff;font:600 15px "JetBrains Mono",monospace;box-shadow:3px 3px 0 var(--ink)}#ds-lock .gb svg{width:20px;height:20px}#ds-lock .gb:disabled{opacity:.6}
+#ds-lock .cp .e{min-height:18px;margin:8px 0 0}#ds-lock .cp .sk{margin-top:6px;border:0;background:none;font-size:13px;font-style:italic;text-decoration:underline;color:#5b4f7c}#ds-lock .cp input{margin:0 0 8px;font-size:12px;padding:8px}
+#ds-lock.enter .door{transform:scale(2.4);opacity:0}#ds-lock.enter .gal{opacity:0}
+@media(max-width:820px){#ds-lock{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:10px;padding:14px;align-items:start;overflow-y:auto}#ds-lock .gal{gap:10px}#ds-lock .fr{width:min(46vw,200px,calc(26vh * .77));box-shadow:0 0 0 5px var(--gold),0 0 0 7px var(--ink),8px 10px 0 7px rgba(28,18,51,.22)}#ds-lock .pl{display:none}#ds-lock .door{height:auto;width:min(100%,calc(min(72vh,560px)*.74))}}
+@media(prefers-reduced-motion:reduce){#ds-lock *{animation-duration:.01s!important;transition-duration:.01s!important}}
+#ds-lock .leaf,#ds-lock .behind{pointer-events:none}#ds-lock .door.open .behind{pointer-events:auto}#ds-lock .door.open .panel{visibility:hidden;pointer-events:none}
+`;
+const INK='#1c1233';
+const eye=dx=>`<g transform="translate(${dx},0)"><path d="M160 152Q178 138 196 152Q178 166 160 152Z" fill="#f6f1e4" stroke="${INK}" stroke-width="2"/><g clip-path="url(#eC)"><g class="iris"><circle cx="178" cy="152" r="7" fill="#5b3b20"/><circle cx="178" cy="152" r="3.2" fill="${INK}"/><circle cx="175.5" cy="149.5" r="1.5" fill="#fff"/></g><g class="lid"><path d="M154 116H202V152Q178 170 154 152Z" fill="#edcfa4"/><path d="M156 153Q178 169 200 153" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/></g></g><path d="M160 139Q178 130 196 139" fill="none" stroke="#c9a477" stroke-width="1.6" opacity=".6" stroke-linecap="round"/></g>`;
+const MONA=()=>`<svg id="ml" viewBox="0 0 400 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="An illustrated Mona Lisa"><defs><clipPath id="eC"><path d="M160 152Q178 138 196 152Q178 166 160 152Z"/></clipPath></defs>
+<rect width="400" height="520" fill="#b7cbbd"/><rect y="120" width="400" height="80" fill="#cddcc6"/><rect y="190" width="400" height="70" fill="#e2e6c9"/>
+<path d="M0 205L38 150L70 188L112 118L152 176L192 140L238 192L290 128L342 182L400 150V270H0Z" fill="#9db7aa" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+<path d="M0 245L58 205L108 238L170 208L232 250L300 214L362 252L400 232V310H0Z" fill="#86a08f" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+<path d="M318 236C338 256 296 272 314 296C330 318 290 330 304 352L352 352C340 330 372 316 356 296C342 276 372 262 350 240Z" fill="#c9ddd3" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+<path d="M6 292H78V304H6Z" fill="#8c6a35" stroke="${INK}" stroke-width="2"/><path d="M14 304v14q8-14 16 0v-14M34 304v14q8-14 16 0v-14M54 304v14q8-14 16 0v-14" fill="none" stroke="${INK}" stroke-width="2"/>
+<path d="M0 330L52 310L88 356L74 520H0Z" fill="#b08a4f" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M400 332L352 316L320 362L338 520H400Z" fill="#b08a4f" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M0 262Q100 246 200 262T400 258V280Q300 292 200 276T0 282Z" fill="#f4f1e4" opacity=".55"/>
+<path d="M116 150C108 92 150 54 200 54C250 54 292 92 284 150C292 205 298 262 294 336H106C102 262 108 205 116 150Z" fill="#2a2018" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M52 520L66 408C76 350 128 322 170 304H230C272 322 324 350 334 408L348 520Z" fill="#3a3322" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M84 420q14-12 28 0t28 0M92 446q14-12 28 0t28 0M84 474q14-12 28 0t28 0M260 420q14-12 28 0t28 0M252 446q14-12 28 0t28 0M260 474q14-12 28 0t28 0" fill="none" stroke="#6a5733" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M172 300H228L252 312V352H148V312Z" fill="#ecd0a8" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M148 312V352H252V312" fill="none" stroke="#9a7330" stroke-width="7"/><path d="M150 346H250" stroke="#c99a3e" stroke-width="2"/>
+<path d="M172 226V300Q200 318 228 300V226Z" fill="#e6c49a" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M174 252Q200 276 226 252V272Q200 294 174 272Z" fill="#cfa577" opacity=".75"/>
+<ellipse cx="200" cy="150" rx="58" ry="74" fill="#edcfa4" stroke="${INK}" stroke-width="2.5"/><path d="M146 150C144 200 172 224 200 224C176 214 160 190 162 150Z" fill="#d6b080" opacity=".7"/>
+<path d="M138 84C164 64 236 64 262 84" fill="none" stroke="#6b5a45" stroke-width="3" stroke-linecap="round"/><path d="M148 96C172 78 228 78 252 96" fill="none" stroke="${INK}" stroke-width="1.5" opacity=".5"/>
+${eye(0)}${eye(44)}
+<path d="M199 158q-4 22-6 28q7 5 14 0" fill="none" stroke="#b88b5b" stroke-width="2" stroke-linecap="round"/><path d="M194 186h3M203 186h3" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
+<g class="sm"><path d="M172 206Q200 221 228 204" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/><path d="M170 203q-3 3-1 7M230 201q3 3 1 7" fill="none" stroke="#b88b5b" stroke-width="1.6" stroke-linecap="round"/></g>
+<g class="fl"><path d="M176 210H224" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/></g>
+<path d="M146 492C166 452 238 444 262 478C250 508 168 512 146 492Z" fill="#edcfa4" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M178 470q6 14 4 30M198 462q6 14 4 34M218 462q4 14 2 32" fill="none" stroke="#b88b5b" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+let _i=0;const P=(d,cls,fill,sw,dl,extra='')=>`<path ${cls.includes('dr')?'pathLength="1"':''} class="${cls}" d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round" style="--d:${dl}" ${extra}/>`;
+const FRAME=()=>{let s=`<svg class="fsv" viewBox="0 0 400 540" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
+ s+=P('M8 74H392V526H8Z M24 90V510H376V90Z','dr gd','#C9962B',3,0,'fill-rule="evenodd"');
+ s+=P('M4 58H396V80H4Z','dr gd','#C9962B',3,.3);let t='';for(let x=20;x<390;x+=16)t+=`M${x} 62v14`;s+=P(t,'dr','none',1.5,.45);
+ s+=P('M30 58Q58 22 118 28Q158 32 200 4Q242 32 282 28Q342 22 370 58Z','dr gd','#F2C94C',3,.45);
+ s+=P('M54 54Q76 34 120 38Q160 42 200 18Q240 42 280 38Q324 34 346 54','dr','none',2,.6);
+ s+=P('M178 38a22 22 0 1 0 44 0a22 22 0 1 0 -44 0','dr gd','#FBF7FF',3,.75);
+ s+=P('M200 22L204 33L216 30L208 39L216 48L204 45L200 56L196 45L184 48L192 39L184 30L196 33Z','dr gd','#D4461E',2,.9);
+ for(const [x,y,r] of [[16,82,7],[384,82,7],[16,518,7],[384,518,7],[16,300,5],[384,300,5]])s+=P(`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`,'dr gd','#F7D774',2,1);
+ s+=P('M0 526H400V538H0Z','dr gd',INK,2,.2);return s+'</svg>'};
+const LEAF=m=>{const g=`<g${m?' transform="translate(176,0) scale(-1,1)"':''}>`;let s=`<svg viewBox="0 0 176 420" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${g}`;
+ s+=P('M0 0H176V420H0Z','dr gd','#F2C94C',3,.1);
+ s+=P('M16 18H160V200H16Z','dr gd','#E8B83A',2.5,.35)+P('M28 30H148V188H28Z','dr gd','#F7D774',1.5,.45);
+ s+=P('M88 62L128 109L88 156L48 109Z','dr gd','#D4461E',2,.6)+P('M78 109a10 10 0 1 0 20 0a10 10 0 1 0 -20 0','dr gd','#7257FF',2,.7);
+ s+=P('M34 44q14-14 28-2q-10 2-12 12M142 44q-14-14-28-2q10 2 12 12M34 174q14 14 28 2q-10-2-12-12M142 174q-14 14-28 2q10-2 12-12','dr','none',1.6,.8);
+ s+=P('M16 218H160V402H16Z','dr gd','#E8B83A',2.5,.4)+P('M28 230H148V390H28Z','dr gd','#F7D774',1.5,.5);
+ s+=P('M42 310a46 46 0 1 0 92 0a46 46 0 1 0 -92 0','dr gd','#F2C94C',2.5,.65)+P('M56 310a32 32 0 1 0 64 0a32 32 0 1 0 -64 0','dr','none',1.5,.75);
+ s+=P('M88 284L95 302L114 296L102 312L114 328L95 322L88 340L81 322L62 328L74 312L62 296L81 302Z','dr gd','#FF4F87',2,.85)+P('M83 310a5 5 0 1 0 10 0a5 5 0 1 0 -10 0','dr gd',INK,1,.95);
+ s+=P('M148 192h8a4 4 0 0 1 4 4v44a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4v-44a4 4 0 0 1 4-4Z','dr gd','#C9962B',2,.9)+P('M143 216a9 9 0 1 0 18 0a9 9 0 1 0 -18 0','dr gd','#F7D774',2,1);
+ s+=P('M0 60h10v28h-10ZM0 196h10v28h-10ZM0 332h10v28h-10Z','dr gd','#C9962B',2,1);
+ s+=P('M172 4V416','dr','none',1.5,.2);return s+'</g></svg>'};
+const BEHIND=()=>`<svg viewBox="0 0 352 420" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="352" height="420" fill="#b7cbbd"/><rect y="110" width="352" height="80" fill="#cddcc6"/><rect y="180" width="352" height="70" fill="#e3e6c8"/><circle cx="270" cy="92" r="22" fill="#fff6d6" stroke="${INK}" stroke-width="2"/>
+<path d="M0 200L40 150L74 186L118 118L160 176L204 140L252 190L300 128L352 176V250H0Z" fill="#9db7aa" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M0 240L60 205L112 236L176 206L240 246L300 214L352 236V300H0Z" fill="#86a08f" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+<path d="M0 282H352V420H0Z" fill="#b08a4f" stroke="${INK}" stroke-width="2"/><path d="M176 262C200 290 120 310 160 340C200 372 60 392 90 420H262C292 392 190 366 204 338C216 312 176 292 188 266Z" fill="#e8d9a8" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+<path d="M0 262Q90 248 176 264T352 258V284Q260 296 176 280T0 286Z" fill="#f4f1e4" opacity=".6"/></svg>`;
+const GLOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+
+let GCFG=null;const getCfg=async()=>{if(GCFG)return GCFG;try{const r=await fetch('google-config.json');GCFG=r.ok?await r.json():{}}catch(e){GCFG={}}return GCFG};
+const webToken=id=>new Promise((res,rej)=>{if(!window.google||!google.accounts)return rej(Error('Google sign-in did not load. Check your internet connection.'));
+ google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/gmail.readonly',callback:t=>t.access_token?res(t):rej(Error(t.error_description||t.error||'Sign-in failed')),error_callback:e=>rej(Error(e.type==='popup_closed'?'The Google window was closed.':(e.type||'Sign-in cancelled')))}).requestAccessToken({prompt:'select_account'})});
+function start(sync){const L=document.getElementById('ds-lock');if(L)L.remove();document.body.style.overflow='';if(!LS.dsTheme)LS.dsTheme='artwork';document.documentElement.dataset.theme=LS.dsTheme;
+ const a=document.createElement('script');a.textContent=document.getElementById('ds-app').textContent;document.body.appendChild(a);
+ const s=document.createElement('script');s.src='duesheet-skin.js';document.body.appendChild(s);
+ let last=Date.now();['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,()=>last=Date.now(),{passive:true}));
+ setInterval(()=>{const m=DSLOCK.getAuto();if(m&&Date.now()-last>m*6e4)DSLOCK.lock()},15000);
+ if(sync)setTimeout(()=>{try{if(window.syncGmail)syncGmail(1)}catch(e){}},1500)}
+function ui(){const L=LS.ds_lock?JSON.parse(LS.ds_lock):null,setup=!L;document.body.style.overflow='hidden';document.documentElement.dataset.theme='artwork';
+ document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&display=swap"><style>'+CSS+'</style>');
+ const d=document.createElement('div');d.id='ds-lock';
+ d.innerHTML=`<div class="gal"><div class="fr">${MONA()}</div><div class="pl">La Gioconda, reimagined<small>ink and flat colour, after Leonardo</small></div></div>
+ <div class="stage"><div class="door" id="door"><div class="behind" id="behind">${BEHIND()}<div class="cp" id="cp"><h2>Connect to Google</h2><p>Choose the account that receives your Canvas emails.</p><div id="cf" hidden></div><button class="gb" id="gb" type="button">${GLOGO}<span>Continue with Google</span></button><div class="e" id="cpe"></div><button class="sk" id="sk" type="button">Skip for now</button></div></div>
+ <div class="panel" id="panel"><h1>Due Sheet</h1><p class="sub">${setup?'Create your account. It locks the app and encrypts your tasks.':'Welcome back. Sign in to open your tasks.'}</p>
+ <div class="fld"><label for="nm">Name</label><input id="nm" autocomplete="username" spellcheck="false" placeholder="${setup?'Choose a name':(L.name?'':'Choose a login name (first time)')}" value="${esc(L&&L.name||'')}"></div>
+ <div class="fld"><label for="p1">Password</label><input id="p1" type="password" autocomplete="${setup?'new-password':'current-password'}" placeholder="${setup?'6+ characters':'Your password'}"><button class="eye" id="eye" type="button">show</button></div>
+ ${setup?'<div class="fld"><label for="p2">Repeat password</label><input id="p2" type="password" autocomplete="new-password"></div>':''}
+ <button class="go" id="go" type="button">${setup?'Create account':'Open the door'}</button><div class="e" id="er" role="alert"></div>
+ ${setup?'':'<button class="fgt" id="fg" type="button">Forgot password?</button><div class="z" id="zz" hidden>This erases every task and the Gmail sign-in on this device, because they cannot be opened without the password. Type <b>ERASE</b> to confirm.<input id="cfm" placeholder="ERASE" autocomplete="off"><button id="er2" type="button">Erase everything</button></div>'}</div>
+ <div class="leaf L">${LEAF(0)}</div><div class="leaf R">${LEAF(1)}</div>${FRAME()}</div></div>`;document.body.appendChild(d);
+ const $=i=>d.querySelector('#'+i),ml=d.querySelector('#ml'),door=$('door'),panel=$('panel'),go=$('go'),p1=$('p1'),nmI=$('nm');let busy=false,eyesLocked=false;
+ const eyes=(v,force)=>{if(eyesLocked&&!force)return;ml.classList.toggle('closed',v===1);ml.classList.toggle('peek',v===.5)};
+ p1.addEventListener('focus',()=>eyes(p1.type==='password'?1:.5));p1.addEventListener('blur',()=>eyes(0));nmI.addEventListener('focus',()=>eyes(0));
+ $('eye').onclick=()=>{const show=p1.type==='password';p1.type=show?'text':'password';$('eye').textContent=show?'hide':'show';p1.focus();eyes(show?.5:1)};
+ addEventListener('pointermove',e=>{const r=ml.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height*.29,c=v=>Math.max(-1,Math.min(1,v/300));ml.style.setProperty('--ix',c(e.clientX-cx));ml.style.setProperty('--iy',c(e.clientY-cy))});
+ const fail=m=>{$('er').textContent=m;panel.classList.remove('bad');void panel.offsetWidth;panel.classList.add('bad');eyes(0,true);ml.classList.add('sad');setTimeout(()=>ml.classList.remove('sad'),1500)};
+ async function finish(state,did,email){eyesLocked=false;eyes(0,true);ml.classList.remove('sad');if(did){const e=$('cpe');e.style.color='#2a7a45';e.textContent='Connected'+(email?' as '+email:'')+'.';await sleep(calm?30:900)}
+  d.classList.add('enter');await sleep(calm?30:800);window.__DS_STATE=state;pend=state;await flush();LS.removeItem('duesheet');start(did||gsConnected)}
+ async function showConnect(state,gs){const cp=$('cp'),gb=$('gb'),cf=$('cf'),err=$('cpe');cp.classList.add('on');const needNative=NATIVE()&&!gs.configured;let needWeb=false,cfg={};
+  if(!NATIVE()){cfg=await getCfg();needWeb=!(state.cfg.gid||cfg.webClientId)}
+  if(needNative){cf.innerHTML='<input id="gdid" placeholder="Desktop client ID" autocomplete="off" spellcheck="false"><input id="gsec" type="password" placeholder="Client secret" autocomplete="off">';cf.hidden=false}
+  if(needWeb){cf.innerHTML='<input id="gwid" placeholder="Web client ID" autocomplete="off" spellcheck="false">';cf.hidden=false}
+  $('sk').onclick=()=>finish(state,false);
+  gb.onclick=async()=>{err.style.color='';gb.querySelector('span').textContent='Open Google again';err.textContent=NATIVE()?'Your browser will open. Approve read-only Gmail access, then come back.':'Choose your account in the Google window...';
+   try{let email='';
+    if(NATIVE()){let r;if(needNative){const id=$('gdid').value.trim(),sec=$('gsec').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(id)||!sec)throw new Error('Paste the Desktop client ID and secret first.');r=await dsNative.gmailConnect(id,sec)}else r=await dsNative.gmailConnect();
+     email=r.email||'';Object.assign(state.cfg,{gmOk:1,gmKeys:1,gmAdv:0,gmEmail:email});gsConnected=true}
+    else{const id=needWeb?$('gwid').value.trim():(state.cfg.gid||cfg.webClientId);if(!/\.apps\.googleusercontent\.com$/.test(id))throw new Error('Paste a valid Web client ID first.');if(needWeb)state.cfg.gid=id;
+     const t=await webToken(id);window.__DS_GTOKEN={t:t.access_token,exp:Date.now()+(+t.expires_in||3600)*1000};
+     try{const pr=await(await fetch('https://gmail.googleapis.com/gmail/v1/users/me/profile',{headers:{Authorization:'Bearer '+t.access_token}})).json();email=pr.emailAddress||''}catch(e){}state.cfg.gmEmail=email||'connected'}
+    await finish(state,true,email)}
+   catch(e){err.style.color='#B0123F';err.textContent=nerr(e)}};if(NATIVE()&&!needNative)setTimeout(()=>gb.click(),600)}
+ async function opened(state){eyesLocked=true;eyes(1,true);nmI.disabled=p1.disabled=true;let gs={connected:false,configured:false};
+  if(NATIVE()){await dsNative.lockUnlock(fileHex);try{gs=await dsNative.gmailStatus()}catch(e){}}
+  door.classList.add('deco');await sleep(calm?30:1350);door.classList.add('gold');await sleep(calm?30:750);door.classList.add('open');await sleep(calm?30:1000);
+  const connected=NATIVE()?gs.connected:!!(state.cfg&&state.cfg.gmEmail);gsConnected=NATIVE()&&gs.connected;
+  if(connected)return finish(state,false);showConnect(state,gs)}
+ async function submit(){if(busy)return;busy=true;go.disabled=true;$('er').textContent='';const label=go.textContent;go.textContent=setup?'Creating...':'Checking...';let ok=false,waiting=false;
+  try{const name=nmI.value.trim(),pw=p1.value;let state=blank();
+   if(!name){fail(setup?'Choose a name first.':'Type your name.');return}
+   if(setup){const b=$('p2').value;if(pw.length<6){fail('Use at least 6 characters.');return}if(pw!==b){fail('The two passwords do not match.');return}await setLock(pw,name);try{if(LS.duesheet)state=JSON.parse(LS.duesheet)}catch(e){}}
+   else{const r=await check(pw),nameOk=!L.name||nm(L.name)===nm(name);
+    if(!r||!nameOk){tries++;fail('Wrong name or password.');if(tries>=3){waiting=true;let n=Math.min(30,2**(tries-3));const t=setInterval(()=>{go.textContent='Wait '+n+'s';if(--n<0){clearInterval(t);go.disabled=false;go.textContent=label}},1000)}return}
+    dataKey=r.k;fileHex=hex(r.bits.slice(32));if(!L.name){L.name=name;LS.ds_lock=JSON.stringify(L)}
+    try{if(LS.duesheet)state=JSON.parse(LS.duesheet);else if(LS.ds_data)state=JSON.parse(await open(dataKey,LS.ds_data))}catch(e){fail('Your saved data could not be read. Use Forgot password to start over.');return}}
+   ok=true;await opened(state)}
+  catch(e){fail('Something went wrong: '+nerr(e))}finally{busy=false;if(!ok&&!waiting){go.disabled=false;go.textContent=label}}}
+ go.onclick=submit;d.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.target.closest('.cp,.z'))submit()});(p1.value||!nmI.value?nmI:p1).focus();
+ if(!setup){$('fg').onclick=()=>{$('zz').hidden=false;$('cfm').focus()};$('er2').onclick=async()=>{if($('cfm').value.trim()!=='ERASE')return fail('Type ERASE to confirm.');
+  for(const k of['ds_lock','ds_data','duesheet','ds_autolock'])LS.removeItem(k);try{if(NATIVE())await dsNative.lockErase()}catch(e){}location.reload()}}}
+document.addEventListener('DOMContentLoaded',ui)})();
+</script></head><body>
+<header><div><h1><span id="dt"></span></h1><p id="sm"></p></div><div class="tools"><button class="ghost" onclick="go('link')">Accounts</button><div class="seg" id="th"></div></div></header>
+<main id="main"></main><button id="fab" onclick="openAdd()" aria-label="New task">+</button><nav id="tabs"></nav><div id="modal"></div><div id="toast"></div>
+<script type="text/plain" id="ds-app">
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S=window.__DS_STATE||{tasks:[],cfg:{},best:0};
+const save=()=>DSLOCK.save(S),uid=()=>Math.random().toString(36).slice(2,9),th=()=>document.documentElement.dataset.theme;
+const fmt=d=>d?new Date(d).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'—';
+const toLoc=d=>{if(!d)return'';const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,16)};
+const rel=d=>{const m=Math.round((new Date(d)-Date.now())/6e4),a=Math.abs(m),u=a<60?a+'m':a<1440?Math.round(a/60)+'h':Math.round(a/1440)+'d';return m<0?u+' late':'in '+u};
+const BUF=15,startBy=k=>k.due?new Date(new Date(k.due)-(k.est+BUF)*6e4):null,byDue=(a,b)=>new Date(a.due||9e15)-new Date(b.due||9e15),same=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
+const hue=s=>Math.abs([...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%360,chip=c=>c?`<span class="chip" style="--c:${hue(c)}">${esc(c)}</span>`:'';
+const mk=(n,h,mi)=>{const x=new Date();x.setDate(x.getDate()+n);x.setHours(h,mi,0,0);return x};
+const TICK='<svg width="30" height="30" viewBox="0 0 30 30"><path class="tk" d="M4 16l7 8L26 5" fill="none" stroke="var(--onA)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const when=k=>{if(!k.due)return'';const od=k.st==='todo'&&new Date(k.due)<Date.now(),sn=!od&&k.st==='todo'&&new Date(k.due)-Date.now()<864e5;return`<span class="m ${od?'late':sn?'soon':''}">${k.st==='done'?fmt(k.due):rel(k.due)}</span>`};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)};
+const ckb=k=>`<button class="ck ${k.id===JD?'just':''}" aria-label="Toggle done" onclick="ed('${k.id}','st','${k.st==='done'?'todo':'done'}')">${k.st==='done'?TICK:''}</button>`;
+const line=(k,nx)=>`<div class="ln ${k.st==='done'?'dn':''}${nx?' nx':''}" style="--c:${hue(k.course||'-')}">${ckb(k)}<div class="t"><span class="tt">${esc(k.t)}</span>${chip(k.course)}${nx&&k.due?`<div class="sb">Start by ${fmt(startBy(k))}</div>`:''}</div>${when(k)||'<span></span>'}</div>`;
+let JD='',inOpen=1,tab='home',fresh=1,Q={d:'today'},cal={y:new Date().getFullYear(),m:new Date().getMonth(),s:new Date()};
+const TABS=[['home','Home'],['cal','Calendar'],['stats','Charts'],['game','Play']];
+const go=t=>{tab=t;fresh=1;render();scrollTo(0,0)};
+function setTheme(t){document.documentElement.dataset.theme=t;localStorage.dsTheme=t;$('meta[name=theme-color]').content=t==='dark'?'#0d0e11':'#f2f3f5';render()}
+function add(k){if(k.key&&S.tasks.some(x=>x.key===k.key))return 0;S.tasks.push({id:uid(),t:'',course:'',due:null,est:30,st:'todo',src:'me',...k});return 1}
+function ed(id,f,v){const k=S.tasks.find(x=>x.id===id);if(f==='st'&&v==='done')JD=id;k[f]=v;if(f==='st')k.doneAt=v==='done'?Date.now():null;if(f==='due'||f==='est')k.nf=0;save();render()}
+function del(id){const k=S.tasks.find(x=>x.id===id);if(k&&k.key)S.cfg.gone=(S.cfg.gone||[]).concat(k.key);S.tasks=S.tasks.filter(x=>x.id!==id);save();render()}
+function appr(id){S.tasks.forEach(k=>{if(k.st==='inbox'&&(!id||k.id===id))k.st='todo'});save();render()}
+function render(){const now=new Date(),o=S.tasks.filter(k=>k.st==='todo'&&k.due),od=o.filter(k=>new Date(k.due)<now).length,td=o.filter(k=>same(k.due,now)&&new Date(k.due)>=now).length,nx=o.filter(k=>startBy(k)>now).sort((a,b)=>startBy(a)-startBy(b))[0];
+ $('#dt').textContent=now.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'});
+ $('#sm').textContent=`${td} due today${od?`, ${od} overdue`:''}.${nx?` Start “${nx.t}” at ${startBy(nx).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`:''}`;
+ $('#th').innerHTML=[['light','Light'],['dark','Dark']].map(([v,n])=>`<button class="${th()===v?'on':''}" onclick="setTheme('${v}')">${n}</button>`).join('');
+ if(!$('#pill'))$('#tabs').innerHTML='<i id="pill"></i>'+TABS.map(([i,n])=>`<button onclick="go('${i}')">${n}</button>`).join('');
+ const ix=TABS.findIndex(x=>x[0]===tab),pl=$('#pill');pl.style.transform=`translateX(${Math.max(ix,0)*100}%)`;pl.style.opacity=ix<0?0:1;$('#tabs').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===ix));
+ $('#main').className=fresh?'in':'';fresh=0;$('#fab').style.display=tab==='home'||tab==='cal'?'grid':'none';V[tab]($('#main'));JD=''}
+const V={};
+function addRow(){return`<div class="add"><input id="nt" placeholder="New task"><div class="seg" id="qd">${[['today','Today'],['tom','Tomorrow'],['pick','Pick date']].map(([v,n])=>`<button class="${Q.d===v?'on':''}" onclick="setQ('${v}',this)">${n}</button>`).join('')}</div><input id="nd" type="date" style="display:${Q.d==='pick'?'':'none'}"><input id="ntm" type="time" value="17:00"><select id="ne">${[15,30,45,60,90,120].map(n=>`<option ${n===30?'selected':''} value="${n}">${n} min</option>`).join('')}</select><button class="pri" onclick="addMine()">Add task</button></div>`}
+function setQ(v,b){Q.d=v;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('#nd').style.display=v==='pick'?'':'none'}
+function addMine(){const t=$('#nt').value.trim();if(!t)return toast('Type a task name first');let d;
+ if(Q.d==='pick'){if(!$('#nd').value)return toast('Pick a date');d=new Date($('#nd').value+'T00:00')}else d=mk(Q.d==='tom'?1:0,0,0);
+ const[h,mi]=($('#ntm').value||'17:00').split(':');d.setHours(+h,+mi,0,0);add({t,due:d.toISOString(),est:+$('#ne').value});save();closeAdd();render()}
+function grid(r){r=r.sort((a,b)=>(a.st==='done')-(b.st==='done')||byDue(a,b));
+ return`<div class="grid"><div class="gr gh"><i></i><i></i><b>Task</b><b>Course</b><b>Due</b><b>Min</b><b>Start by</b><b>From</b><i></i></div>${r.map((k,i)=>`<div class="gr ${k.st==='done'?'dn':''}" style="--c:${hue(k.course||'-')}"><i class="rn">${i+1}</i>${ckb(k)}<input class="gt" value="${esc(k.t)}" onchange="ed('${k.id}','t',this.value)"><input class="gc" value="${esc(k.course)}" onchange="ed('${k.id}','course',this.value)"><input class="gd" type="datetime-local" value="${toLoc(k.due)}" onchange="ed('${k.id}','due',this.value?new Date(this.value).toISOString():null)"><input class="ge" type="number" value="${k.est}" min="5" step="5" onchange="ed('${k.id}','est',+this.value)"><span class="gs">${startBy(k)?'<em>Start by </em>'+fmt(startBy(k)):'—'}</span><span class="gf">${esc(k.src)}</span><button class="x" aria-label="Delete" onclick="del('${k.id}')">×</button></div>`).join('')||'<p class="m" style="padding:14px">Empty. Add your first task above.</p>'}</div><p class="m">Start by = due time − minutes needed − ${BUF} min buffer. That is when you get a reminder.</p>`}
+V.home=m=>{const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),mon=new Date(hd);mon.setDate(hd.getDate()-(hd.getDay()+6)%7);
+ const vis=S.tasks.filter(k=>k.st!=='inbox'),on=d=>vis.filter(k=>k.due&&same(k.due,d)),inb=S.tasks.filter(k=>k.st==='inbox').sort(byDue),days=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d});
+ const strip=days.map(d=>`<button class="d ${same(d,hd)?'on':''} ${same(d,now)?'today':''}" onclick="hd=new Date(${d.getTime()});render()"><small>${d.toLocaleDateString([],{weekday:'short'})}</small><b>${d.getDate()}</b><i style="visibility:${on(d).some(k=>k.st==='todo')?'visible':'hidden'}"></i></button>`).join('');
+ const ts=on(hd).sort(byDue),att=vis.filter(k=>k.st==='todo'&&(!k.due||new Date(k.due)<t0)).sort(byDue),D0=hd.getTime(),PX=1.2,sb=ts.map(k=>Math.max(startBy(k).getTime(),D0)),
+ lo=Math.min(8,...sb.map(t=>new Date(t).getHours())),hi=Math.min(24,Math.max(21,...ts.map(k=>new Date(k.due).getHours()+1))),H=(hi-lo)*60*PX,T=t=>(t-D0-lo*36e5)/6e4*PX;
+ const bl=ts.map((k,i)=>{const top=T(sb[i]);return{k,top,h:Math.max(48,T(new Date(k.due).getTime())-top)}}).sort((a,b)=>a.top-b.top),en=[];bl.forEach(b=>{let c=en.findIndex(e=>e<=b.top);if(c<0)c=en.length;en[c]=b.top+b.h+4;b.c=c});const nc=Math.max(1,en.length);
+ const hrs=[...Array(hi-lo+1)].map((_,i)=>{const h=lo+i;return`<div class="hr" style="top:${i*60*PX}px">${h%12||12}${h<12||h===24?'am':'pm'}</div>`}).join(''),
+ nw=same(hd,now)&&T(now.getTime())>0&&T(now.getTime())<H?`<div class="now" style="top:${T(now.getTime())}px"></div>`:'',
+ blocks=bl.map(b=>{const k=b.k;return`<div class="blk ${k.st==='done'?'dn':''}" style="--c:${hue(k.course||'-')};top:${b.top}px;height:${b.h}px;left:calc(${b.c}*100%/${nc});width:calc(100%/${nc} - 6px)">${ckb(k)}<div><b>${esc(k.t)}</b><small>${esc(k.course)}${k.course?', ':''}start ${startBy(k).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}, due ${new Date(k.due).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></div>`}).join('');
+ m.innerHTML=`<div class="wk"><button class="ghost nv" aria-label="Previous week" onclick="hd.setDate(hd.getDate()-7);render()">‹</button>${strip}<button class="ghost nv" aria-label="Next week" onclick="hd.setDate(hd.getDate()+7);render()">›</button></div>
+ <h2>${hd.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})} <small>${ts.length} planned</small></h2>
+ <div class="tl" style="height:${ts.length?H:150}px">${ts.length?hrs+nw+`<div class="bl">${blocks}</div>`:'<div class="empty">Nothing planned. Tap + to add a task.</div>'}</div>
+ ${att.length?`<h2>Needs attention <small>${att.length}</small></h2><div class="list">${att.map(k=>line(k)).join('')}</div>`:''}
+ <details class="pn" ${inOpen?'open':''} ontoggle="inOpen=this.open"><summary><b>Canvas assignments waiting</b><small>${inb.length} waiting</small></summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px"><button class="sec" onclick="gmailGo()">${gmLabel()}</button>${inb.length?`<button class="pri" onclick="appr()">Keep all ${inb.length}</button>`:''}</div>
+ ${inb.map(k=>`<div class="ln ib"><div class="t"><span class="tt">${esc(k.t)}</span>${chip(k.course)}</div><span class="m" title="${esc(k.sub||'')}">${k.due?'Due '+fmt(k.due):'No due date'}, Canvas email</span><button class="sec" onclick="appr('${k.id}')">Keep</button><button class="ghost" onclick="del('${k.id}')">Skip</button></div>`).join('')}${!inb.length?`<p class="m">${gmReady()?'No Canvas assignment emails waiting.':'Connect Google to bring in your Canvas assignments.'}</p>`:''}${S.cfg.gmAt?`<p class="m">Checked Gmail ${fmt(S.cfg.gmAt)}. Only Canvas assignment emails show up here.</p>`:''}</details>
+ <h2>All tasks <small>${vis.length}</small></h2>${grid(vis)}`};
+let hd=new Date(new Date().setHours(0,0,0,0));
+function openAdd(){const o=$('#modal');o.className='on';o.innerHTML=`<div class="scrim" onclick="closeAdd()"></div><div class="sheet"><div class="grab"></div><h2>New task</h2>${addRow()}</div>`;setTimeout(()=>$('#nt').focus(),80)}
+function closeAdd(){$('#modal').className=''}
+V.cal=m=>{const f=new Date(cal.y,cal.m,1),dim=new Date(cal.y,cal.m+1,0).getDate(),ts=S.tasks.filter(k=>k.st!=='inbox'&&k.due),sd=S.tasks.filter(k=>k.st!=='inbox'&&k.due&&same(k.due,cal.s)).sort(byDue);let c='';
+ for(let i=0;i<f.getDay();i++)c+='<div class="day out"></div>';
+ for(let d=1;d<=dim;d++){const x=new Date(cal.y,cal.m,d),l=ts.filter(k=>same(k.due,x));c+=`<button class="day ${same(x,new Date())?'today':''} ${same(x,cal.s)?'sel':''}" onclick="cal.s=new Date(${cal.y},${cal.m},${d});render()"><b>${d}</b>${l.slice(0,3).map(k=>`<i class="${k.st==='todo'&&new Date(k.due)<new Date()?'od':''}" style="--c:${hue(k.course||'-')}"></i>`).join('')}</button>`}
+ m.innerHTML=`<div class="nav2"><h2>${f.toLocaleDateString([],{month:'long',year:'numeric'})}</h2><button class="ghost" aria-label="Previous month" onclick="mv(-1)">‹</button><button class="ghost" aria-label="Next month" onclick="mv(1)">›</button></div>
+ <div class="cal">${'SMTWTFS'.split('').map(d=>`<div class="wd">${d}</div>`).join('')}${c}</div>
+ <h2>${cal.s.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})} <small>${sd.length} task${sd.length==1?'':'s'}</small></h2>${sd.map(k=>line(k)).join('')||'<p class="m">Nothing on this day.</p>'}
+ <div class="add" style="margin-top:14px"><input id="ct" placeholder="Add a task for this day"><input id="ctm" type="time" value="17:00"><select id="cne">${[15,30,45,60,90,120].map(n=>`<option ${n===30?'selected':''} value="${n}">${n} min</option>`).join('')}</select><button class="pri" onclick="calAdd()">Add task</button></div>`};
+function mv(n){const d=new Date(cal.y,cal.m+n,1);cal.y=d.getFullYear();cal.m=d.getMonth();render()}
+function calAdd(){const t=$('#ct').value.trim();if(!t)return toast('Type a task name first');const d=new Date(cal.s),[h,mi]=($('#ctm').value||'17:00').split(':');d.setHours(+h,+mi,0,0);add({t,due:d.toISOString(),est:+$('#cne').value});save();render()}
+const chart=(L,Vs,fill)=>{const mx=Math.max(1,...Vs),w=320/L.length;return`<svg viewBox="0 0 320 150" class="ch"><line x1="0" x2="320" y1="110" y2="110" class="gl"/><line x1="0" x2="320" y1="20" y2="20" class="gl"/>${Vs.map((v,i)=>{const h=Math.max(90*v/mx,2);return`<rect x="${i*w+w*.2}" y="${110-h}" width="${w*.6}" height="${h}" rx="6" fill="${fill}" stroke="none"/><text x="${i*w+w/2}" y="${104-h}" text-anchor="middle" class="vl">${v||''}</text><text x="${i*w+w/2}" y="130" text-anchor="middle" class="al">${L[i]}</text>`}).join('')}</svg>`};
+const stack=(L,C)=>{const tot=C.map(c=>c.reduce((a,k)=>a+k.est,0)),mx=Math.max(1,...tot),w=320/L.length;return`<svg viewBox="0 0 320 150" class="ch"><line x1="0" x2="320" y1="110" y2="110" class="gl"/>${C.map((c,i)=>{let y=110;return[...c].sort((a,b)=>a.est-b.est).map(k=>{const h=90*k.est/mx;y-=h;return`<rect x="${i*w+w*.2}" y="${y}" width="${w*.6}" height="${h}" rx="4" fill="hsl(${hue(k.course||'-')} 65% 50%)" stroke="var(--paper)" stroke-width="1.5"/>`}).join('')+`<text x="${i*w+w/2}" y="${y-5}" text-anchor="middle" class="vl">${tot[i]||''}</text><text x="${i*w+w/2}" y="130" text-anchor="middle" class="al">${L[i]}</text>`}).join('')}</svg>`};
+V.stats=m=>{const dy=n=>{const x=new Date();x.setHours(0,0,0,0);x.setDate(x.getDate()+n);return x},wd=x=>x.toLocaleDateString([],{weekday:'short'}),P=[-6,-5,-4,-3,-2,-1,0].map(dy),F=[0,1,2,3,4,5,6].map(dy),
+ dn=P.map(x=>S.tasks.filter(k=>k.doneAt&&same(k.doneAt,x)).length),fc=F.map(x=>S.tasks.filter(k=>k.st==='todo'&&k.due&&same(k.due,x))),ld=fc.map(c=>c.reduce((a,k)=>a+k.est,0)),dd=S.tasks.filter(k=>k.st==='done'&&k.due&&k.doneAt),
+ ot=dd.length?Math.round(100*dd.filter(k=>k.doneAt<=new Date(k.due)).length/dd.length):null,sum=a=>a.reduce((x,y)=>x+y,0);
+ m.innerHTML=`<h2>Charts</h2><p>You finished ${sum(dn)} task${sum(dn)==1?'':'s'} this week${ot===null?'':`, ${ot}% of them on time`}. About ${(sum(ld)/60).toFixed(1)} hours of work are due in the next seven days.</p>
+ <h2>Finished each day</h2>${chart(P.map(wd),dn,'var(--green)')}<h2>Minutes of work due</h2>${stack(F.map(wd),fc)}<div style="display:flex;gap:6px;flex-wrap:wrap">${[...new Set(fc.flat().map(k=>k.course).filter(Boolean))].map(chip).join('')}</div>`};
+V.game=m=>{m.innerHTML=`<h2>Dot tap <small>Score <b id="sc">0</b>, time <b id="tm">20</b>, best ${S.best}</small></h2><div id="arena"><button id="dot" aria-label="Dot"></button></div><p><button class="pri" id="go">Start</button></p>`;
+ let s=0,t=20,iv=0;const d=$('#dot'),a=$('#arena'),mvd=()=>{d.style.left=Math.random()*(a.clientWidth-52)+'px';d.style.top=Math.random()*(a.clientHeight-52)+'px'};mvd();
+ d.onclick=()=>{if(!iv)return;s++;$('#sc').textContent=s;mvd();d.animate([{transform:'scale(.4)'},{transform:'scale(1)'}],{duration:220,easing:'ease-out'})};
+ $('#go').onclick=()=>{clearInterval(iv);s=0;t=20;$('#sc').textContent=0;$('#tm').textContent=20;iv=setInterval(()=>{if(!$('#tm')){clearInterval(iv);iv=0;return}t--;$('#tm').textContent=t;if(t<=0){clearInterval(iv);iv=0;if(s>S.best){S.best=s;save()}toast('Time. Score '+s)}},1000)}};
+const b64=d=>{try{return decodeURIComponent(escape(atob(d.replace(/-/g,'+').replace(/_/g,'/'))))}catch(e){return''}};
+function bodyOf(p){let t='',h='';(function w(x){const d=x.body&&x.body.data;if(x.mimeType==='text/plain'&&d)t+=b64(d);else if(x.mimeType==='text/html'&&d)h+=b64(d);(x.parts||[]).forEach(w)})(p);
+ const s=t||h.replace(/<style[\s\S]*?<\/style>/gi,' ').replace(/<(?:br|\/p|\/div|\/tr|\/li|\/h\d)[^>]*>/gi,'\n').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"');
+ return s.replace(/\r/g,'').replace(/[ \t\u00a0\u3000]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{3,}/g,'\n\n').trim()}
+const CV={created:/^\s*(?:新)?(?:作業已(?:創建|建立)|assignment created|new assignment)/i,changed:/^\s*(?:(?:作業)?(?:截止日期|到期日期?|日期)已(?:更改|變更|更新)|(?:assignment )?due date changed|assignment date changed)/i,remind:/^\s*(?:作業)?(?:即將到期|截止提醒|到期提醒)|^\s*(?:assignment )?(?:due date )?reminder/i,
+ maybe:/作業|assignment|測驗|quiz|截止|到期|due/i,other:/成績|評分|評論|公告|討論|訊息|對話|graded|grade|announcement|comment|conversation|message/i};
+function parseDue(txt,ref){let m=txt.match(/(?:截止日期|到期日期|到期日|截止時間|截止|due(?: date)?)\s*[：:]?\s*(?:(\d{4})\s*[年\/.\-]\s*)?(\d{1,2})\s*[月\/.\-]\s*(\d{1,2})\s*日?(?:\s*(?:(凌晨|上午|早上|中午|下午|晚上|[AaPp][Mm])\s*)?(\d{1,2})\s*[:：]\s*(\d{2}))?/i),y,mo,d,hh,mi,per;
+ if(m){y=m[1];mo=+m[2];d=+m[3];hh=m[5];mi=m[6];per=m[4]}
+ else{const E='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');m=txt.match(/(?:due(?: date)?|deadline)[^A-Za-z0-9]{0,6}(?:on\s+)?([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?(?:\s+(?:at|@)\s+(\d{1,2})(?::(\d\d))?\s*([ap]m))?/i);if(!m)return null;
+  mo=E.indexOf(m[1].slice(0,3).toLowerCase())+1;if(!mo)return null;d=+m[2];y=m[3];hh=m[4];mi=m[5];per=m[6]}
+ let h=hh===undefined?23:+hh,n=hh===undefined?59:+(mi||0);if(hh!==undefined){if(/下午|晚上|pm/i.test(per||'')&&h<12)h+=12;else if(/上午|早上|凌晨|am/i.test(per||'')&&h===12)h=0}
+ const r=new Date(ref||Date.now());let yy=y?+y:r.getFullYear(),due=new Date(yy,mo-1,d,h,n);if(!y&&due<r-60*864e5)due=new Date(yy+1,mo-1,d,h,n);return isNaN(due)?null:due}
+function parseCanvas(sub,from,body,ref){const s=sub.replace(/^\s*(?:re|fwd?)\s*:\s*/i,'').trim(),bodyNew=/創建了新作業|建立了新作業|created a new assignment/i.test(body);
+ const type=CV.created.test(s)||bodyNew?'created':CV.changed.test(s)?'changed':CV.remind.test(s)?'remind':null;if(!type)return null;
+ const cm=body.match(/課程[『「“"]([^』」”"]+)[』」”"]/)||body.match(/course\s*['"‘“]([^'"’”]+)['"’”]/i);let course=cm?cm[1].trim():'';
+ if(!course){const f=(from.match(/^"?([^"<]+?)"?\s*</)||[])[1]||'';if(f&&!/canvas|instructure|notification/i.test(f))course=f.trim()}
+ let t='';const bm=body.match(/(?:創建了新作業|建立了新作業)[，,：:]?\s*\n+\s*([^\n]+)/)||body.match(/created a new assignment[^\n]*\n+\s*([^\n]+)/i);if(bm)t=bm[1].trim();
+ if(!t||/^(?:截止日期|到期|due)/i.test(t)){let r=s.replace(/^[^\-–—:：]*[\-–—:：]\s*/,'');if(course&&r.endsWith(course))r=r.slice(0,-course.length).replace(/[，,]\s*$/,'');else if(course&&r.startsWith(course)&&/^[,，]/.test(r.slice(course.length)))r=r.slice(course.length).replace(/^[,，]\s*/,'');else{const i=Math.max(r.lastIndexOf('，'),r.lastIndexOf(', '));if(i>0)r=r.slice(0,i)}t=r.trim()}
+ if(!t)return null;const tail=type==='changed'?(body.split(/更改為|變更為|更新為|改為|changed to|updated to/i)[1]||body):body;
+ return{type,title:t,course,due:parseDue(tail,ref)||(tail!==body?parseDue(body,ref):null),key:'m'+(course+'|'+t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')}}
+let GCFG={};fetch('google-config.json').then(r=>r.ok?r.json():{}).then(j=>{GCFG=j||{};if(tab==='link'||tab==='home')render()}).catch(()=>{});
+const webId=()=>S.cfg.gid||GCFG.webClientId||'';
+const gmReady=()=>window.dsNative?!!S.cfg.gmOk:!!webId();
+const gmLabel=()=>(window.dsNative?S.cfg.gmOk:S.cfg.gmAt)?'Check Gmail now':'Connect Google';
+const nerr=e=>String(e&&e.message||e).replace(/^Error invoking remote method '[^']+': (?:Error: )?/,'');
+async function gmailToken(){if(window.dsNative)return dsNative.gmailToken();
+ if(window.__DS_GTOKEN&&Date.now()<window.__DS_GTOKEN.exp-60000)return window.__DS_GTOKEN.t;
+ return new Promise((res,rej)=>{const id=webId();if(!id)return rej(Error('No Google client ID yet. Open Accounts and paste one.'));if(!window.google)return rej(Error('Google sign-in did not load. Check internet.'));
+  google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/gmail.readonly',hint:S.cfg.gmEmail||undefined,callback:t=>t.access_token?res(t.access_token):rej(Error(t.error||'Sign-in failed')),error_callback:e=>rej(Error(e.type||'Sign-in cancelled'))}).requestAccessToken({prompt:''})})}
+async function syncGmail(q){if(syncGmail.busy)return;syncGmail.busy=1;
+ try{const tok=await gmailToken(),H={headers:{Authorization:'Bearer '+tok}},G='https://gmail.googleapis.com/gmail/v1/users/me/messages',api=async u=>{const r=await fetch(u,H),j=await r.json();if(j.error)throw Error(j.error.message||'Gmail error');return j};
+  if(!window.dsNative&&!S.cfg.gmEmail){try{S.cfg.gmEmail=(await api('https://gmail.googleapis.com/gmail/v1/users/me/profile')).emailAddress||''}catch(e){}}
+  const l=await api(G+'?maxResults=100&q='+encodeURIComponent('from:instructure.com newer_than:90d')),hd=(m,k)=>((m.payload&&m.payload.headers||[]).find(h=>h.name.toLowerCase()===k)||{}).value||'';
+  const meta=await Promise.all((l.messages||[]).map(m=>api(`${G}/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`)));
+  const cand=meta.filter(m=>{const s=hd(m,'subject');return CV.maybe.test(s)&&(!CV.other.test(s)||CV.created.test(s)||CV.changed.test(s)||CV.remind.test(s))}).sort((a,b)=>a.internalDate-b.internalDate);
+  let n=0,u=0,skipped=meta.length-cand.length;const gone=S.cfg.gone||[];
+  for(const c of cand){const m=await api(`${G}/${c.id}?format=full`),p=parseCanvas(hd(m,'subject'),hd(m,'from'),bodyOf(m.payload),+m.internalDate);if(!p){skipped++;continue}
+   if(gone.includes(p.key))continue;const ex=S.tasks.find(x=>x.key===p.key),due=p.due?p.due.toISOString():null;
+   if(ex){if(due&&ex.st!=='done'&&ex.due!==due){ex.due=due;ex.nf=0;u++}}else n+=add({key:p.key,t:p.title,course:p.course,due,st:'inbox',src:'Canvas email',sub:hd(m,'subject'),em:+m.internalDate})}
+  S.cfg.gmAt=Date.now();save();if(!q||n||u)toast(`Canvas assignments from Gmail: ${n} waiting for your OK${u?`, ${u} due date${u>1?'s':''} updated`:''}${!n&&!u?'. Nothing new.':'.'}`);render()}
+ catch(e){const t=nerr(e);if(!q)toast(/invalid_grant/.test(t)?'Gmail access expired. Tap Connect Google again.':'Gmail: '+t)}finally{syncGmail.busy=0}}
+async function connectGoogle(){if(!window.dsNative)return syncGmail();toast('Your browser will open. Approve read-only Gmail access, then come back.');
+ try{const r=await dsNative.gmailConnect();S.cfg.gmOk=1;S.cfg.gmKeys=1;S.cfg.gmAdv=0;S.cfg.gmEmail=r.email||'';save();toast('Google connected');render();syncGmail()}catch(e){toast('Could not connect: '+nerr(e))}}
+async function gmailConnect(){const id=$('#gdid').value.trim(),sec=$('#gsec').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(id))return toast('That is not a Client ID. It ends in .apps.googleusercontent.com');if(!sec)return toast('Paste the client secret too');
+ toast('Your browser will open. Approve read-only Gmail access, then come back.');
+ try{const r=await dsNative.gmailConnect(id,sec);S.cfg.gmOk=1;S.cfg.gmKeys=1;S.cfg.gmAdv=0;S.cfg.gmEmail=r.email||'';save();toast('Google connected');render();syncGmail()}catch(e){toast('Could not connect: '+nerr(e)+' Tap Re-enter credentials to start over.')}}
+async function gmailReset(){try{await dsNative.gmailForget()}catch(e){}S.cfg.gmOk=0;S.cfg.gmEmail='';S.cfg.gmAdv=1;try{S.cfg.gmKeys=(await dsNative.gmailStatus()).configured?1:0}catch(e){}save();render();setTimeout(()=>{const i=$('#gdid'),k=$('#gsec');if(i){i.value='';i.focus()}if(k)k.value=''},60);toast('Credentials cleared. Paste a new client ID and secret.')}
+async function gmailDisconnect(){try{await dsNative.gmailDisconnect()}catch(e){}S.cfg.gmOk=0;S.cfg.gmEmail='';save();render()}
+function gidReset(){S.cfg.gid='';S.cfg.gmEmail='';S.cfg.gmAdv=1;save();render();setTimeout(()=>{const i=$('#gid');if(i){i.value='';i.focus()}},60);toast('Key cleared. Paste a new client ID.')}
+function gmailAdv(v){S.cfg.gmAdv=v?1:0;save();render()}
+function saveGidConnect(){const v=$('#gid').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v))return toast('That is not a Client ID. It ends in .apps.googleusercontent.com');S.cfg.gid=v;S.cfg.gmAdv=0;save();syncGmail()}
+function gmailGo(){if(window.dsNative){S.cfg.gmOk?syncGmail():S.cfg.gmKeys?connectGoogle():go('link')}else webId()?syncGmail():go('link')}
+V.link=m=>{const c=S.cfg,nat=!!window.dsNative,ready=nat?!!c.gmKeys:!!webId(),fields=!ready||c.gmAdv;let body;
+ if(!fields)body=`<div class="fl"><button class="pri" onclick="connectGoogle()">${nat&&c.gmOk?'Reconnect Google':'Connect Google'}</button>${(nat?c.gmOk:c.gmAt)?`<button class="sec" onclick="syncGmail()">Check Gmail now</button>`:''}${nat&&c.gmOk?`<button class="ghost" onclick="gmailDisconnect()">Disconnect</button>`:''}<button class="ghost" onclick="gmailAdv(1)">Use different keys</button></div>`;
+ else if(nat)body=`<div class="fl"><input id="gdid" placeholder="Desktop client ID (ends in .apps.googleusercontent.com)" value="${esc(c.gdid)}" autocomplete="off" autocapitalize="off" spellcheck="false"><input id="gsec" type="password" placeholder="Client secret" autocomplete="off"></div><div class="fl" style="margin-top:10px"><button class="pri" onclick="gmailConnect()">Connect Google</button><button class="ghost" onclick="gmailReset()">Re-enter credentials</button>${ready?`<button class="ghost" onclick="gmailAdv(0)">Cancel</button>`:''}</div><p>Needs a Google client of type <b>Desktop app</b>: Google Cloud Console, APIs &amp; Services, Credentials, Create credentials, OAuth client ID, Application type Desktop app. You only do this once.</p>`;
+ else body=`<div class="fl"><input id="gid" placeholder="Web client ID (ends in .apps.googleusercontent.com)" value="${esc(c.gid||GCFG.webClientId)}" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="pri" onclick="saveGidConnect()">Save key &amp; connect</button><button class="ghost" onclick="gidReset()">Re-enter key</button>${ready?`<button class="ghost" onclick="gmailAdv(0)">Cancel</button>`:''}</div><p>Needs a Google client of type <b>Web application</b> with this page's address as an authorized JavaScript origin.</p>`;
+ m.innerHTML=`<h2>Accounts</h2><div class="cc"><h2 style="margin-top:10px">Google</h2><p>Connect your Google account so Due Sheet can read the emails Canvas sends you (from instructure.com). Each new assignment email becomes a task that waits for your OK. It is read-only: it never sends, deletes or changes mail.</p>${body}${c.gmAt?`<p>${c.gmEmail?'Connected as '+esc(c.gmEmail)+'. ':''}Last checked ${fmt(c.gmAt)}.</p>`:''}</div>
+ <div class="cc"><h2 style="margin-top:8px">Reminders</h2><p>Get a notification when it is time to start a task.</p><button class="pri" onclick="askN()">Turn on reminders</button></div>
+ <div class="cc"><h2 style="margin-top:8px">Security</h2><p>Your tasks and Gmail sign-in are encrypted with your password. If you forget it, the only way back in is to erase everything.</p><div class="fl"><button class="pri" onclick="DSLOCK.lock()">Lock now</button><label>Lock after <select id="alk" onchange="DSLOCK.autoLock(this.value)">${[0,5,15,30,60].map(n=>`<option value="${n}" ${DSLOCK.getAuto()==n?'selected':''}>${n?n+' min':'never'}</option>`).join('')}</select> of no activity</label></div>
+ <div class="fl" style="margin-top:12px"><input id="pwc" type="password" placeholder="Current password" autocomplete="current-password"><input id="pwn" type="password" placeholder="New password" autocomplete="new-password"><input id="pwn2" type="password" placeholder="Repeat new password" autocomplete="new-password"><button class="sec" onclick="changePw()">Change password</button></div></div>`};
+async function changePw(){const e=await DSLOCK.change($('#pwc').value,$('#pwn').value,$('#pwn2').value);if(e)toast(e);else{toast('Password changed');render()}}
+function autoSync(){if(!(window.dsNative&&S.cfg.gmOk)||Date.now()-(S.cfg.al||0)<84e4)return;S.cfg.al=Date.now();save();syncGmail(1)}
+if(window.dsNative)dsNative.gmailStatus().then(s=>{S.cfg.gmOk=s.connected?1:0;S.cfg.gmEmail=s.email||S.cfg.gmEmail||'';S.cfg.gmKeys=s.configured?1:0;save();if(tab==='link')render()}).catch(()=>{});
+setInterval(autoSync,9e5);
+async function askN(){if(!('Notification' in window))return toast('Add to Home Screen first, then open from there');toast((await Notification.requestPermission())==='granted'?'Reminders on':'Reminders blocked')}
+async function ping(title,body){if(!('Notification' in window)||Notification.permission!=='granted')return toast(title);
+ try{new Notification(title,{body,icon:'icon-192.png'})}catch(e){toast(title)}}
+function tick(){const n=Date.now();let ch=0;S.tasks.forEach(k=>{if(k.st!=='todo'||k.nf||!k.due)return;
+ if(n>=startBy(k)){k.nf=1;ch=1;ping((n>new Date(k.due)?'Overdue: ':'Start now: ')+k.t,`${k.est} min needed, due ${fmt(k.due)}`)}});if(ch)save();if(ch||tab==='home'&&!document.activeElement.closest('.add,.gr'))render()}
+setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSync()});document.addEventListener('visibilitychange',tick);render();tick();autoSync();
+</script></body></html>

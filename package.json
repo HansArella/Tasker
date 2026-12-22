@@ -1,0 +1,21 @@
+{
+  "name": "due-sheet",
+  "productName": "Due Sheet",
+  "version": "1.4.1",
+  "description": "Make today count.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "prepare-app": "node scripts/prepare.js",
+    "start": "npm run prepare-app && electron .",
+    "package": "npm run prepare-app && electron-packager . \"Due Sheet\" --platform=darwin --arch=arm64 --out=out --overwrite --icon=build/icon.icns --app-bundle-id=local.duesheet.app --app-category-type=public.app-category.productivity --ignore=\"^/(node_modules|scripts|out|build)\""
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource/anton": "^5.3.1",
+    "electron": "45.7.0"
+  }
+}
