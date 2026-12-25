@@ -13,17 +13,18 @@
 - `tests/admin.mjs`：以上功能的測試（21 項通過），Google 以模擬方式測試。
 - `tests/import.mjs`：用真正的舊版頁面產生資料來測試匯入（34 項通過）。
 - `tests/limits.mjs`、`tests/harness.mjs`：錯誤次數限制的測試（32 項通過）。
+- `docs/`、`desktop/`、`.github/workflows/mac-app.yml`：還原資料夾結構，由 GitHub Actions 打包 Mac app 1.5.0（Apple Silicon）並測試。Gmail 登入改用 macOS 鑰匙圈加密，每個 Due Sheet 帳號各自一份；輸入舊密碼匯入時，舊 App 的 Gmail 登入會一起帶過來。備份與匯出檔不再包含登入憑證。**在 `claude/mac-app` 分支，尚未推到 `main`。**
+- `tests/desktop.mjs`：操作真正的 Mac app 程式（14 項通過）。
+- `README.md`：更正隱私說明（任務存在伺服器，並非只在瀏覽器）。
 - `google-config.json`：已填入 Web client ID，網站按一下即可選 Google 帳號。
 
 ## 已知 bug / 風險
 - 真正的 Google 登入尚未測試（自動測試使用模擬的 Google），需你在自己的瀏覽器確認。
 - 依你的決定，資料改為伺服器可讀（非端對端加密）：管理員與伺服器端看得到任務內容；密碼仍只存雜湊、永不可讀。
-- 2026-12-25 已依你的要求刪除資料庫所有帳號（只有一個管理員）。說「Done」之前，請先用管理員密碼重新建立管理員。
 - Google 網頁用戶端需把 `https://hansarella.github.io` 列為授權的 JavaScript 來源；專案若為測試模式，需把你的 Gmail 加入測試使用者。
 - 舊任務在匯入前只存在原本的瀏覽器，請勿清除瀏覽器資料；忘記舊密碼就無法救回。
-- 檔案被攤平在根目錄，需還原資料夾結構才能打包 Mac app。
-- Mac app 尚未用新版 `index.html` 重新打包。
-- 用新登入重新打包 Mac app 時，必須同時修正 Gmail：舊登入會提供加密金鑰，新登入沒有，Gmail 登入會無法儲存。已決定改用 macOS 鑰匙圈。
+- GitHub Pages 仍從根目錄提供網站；切換到 `/docs` 之前，根目錄與 `docs/` 的網站檔案必須保持相同。
+- Mac app 未經 Apple 公證，首次開啟需執行一次 `xattr -cr`。
 - 2026-12-25 07:20 UTC 有另一個工作階段部署過不同版本的次數限制，已被取代；D1 留下未使用的 `tries` 資料表。同一時間請只用一個工作階段處理本專案。
 - 你說「Done」後，我會呼叫 `/api/admin/seal` 封鎖建立新管理員，並把「Create admin」從登入畫面移除。
 - 不要把管理員密碼或金鑰寫進這個公開 repo。
@@ -31,7 +32,6 @@
 ## 下一步
 - 請實測步驟 1：輸入一次錯誤密碼，再正常登入一次。
 - 用管理員密碼建立新的管理員帳號，匯入舊任務，並實測真正的 Google 連接。
-- 步驟 3：還原 `docs/`、`desktop/` 並打包 Mac app 1.5.0。
+- 步驟 3：把 `claude/mac-app` 推到 `main` → 你在 GitHub Settings → Pages 切換到 `/docs` → 確認網站後刪除根目錄的副本。
 - 你實測 https://hansarella.github.io/Tasker/ （更新後請用 Cmd+Shift+R）：學生註冊 → 進 App；點「I already have an account」以管理員身分登入 → 看後台。
-- 需要時用新 `index.html` 重新打包 Apple Silicon Mac app。
 - 你說「Done」→ 封鎖建立管理員並確認檔案中不再出現該選項。
