@@ -73,6 +73,28 @@ async function pushState(){if(!pend)return;try{await api('PUT','/api/state',{dat
 async function signOut(){try{if(TOK)await api('POST','/api/logout')}catch(e){}TOK='';for(const k of['ds_tok','ds_cache'])LS.removeItem(k);location.reload()}
 const DSLOCK=window.DSLOCK={save(S){pend=S;try{LS.ds_cache=JSON.stringify(S)}catch(e){}if(!tm)tm=setTimeout(()=>{tm=0;pushState()},700)},async lock(){await pushState();await signOut()},getAuto(){return+LS.ds_autolock||0},autoLock(m){LS.ds_autolock=String(+m||0)},async change(){return'Your password is reset by your admin, not here.'}};
 window.__DS_SIGNOUT=signOut;
+// Tasks saved in this browser before the server version: ds_data, encrypted with the key from ds_lock and the old password. Older still: plain "duesheet".
+const OLD=window.DSOLD={
+ locked:()=>!!(LS.ds_data&&LS.ds_lock),has:()=>!!(LS.duesheet||OLD.locked()),done:()=>!!LS.ds_old,
+ owner(){try{return JSON.parse(LS.ds_lock).name||''}catch(e){return''}},
+ async read(pw){const te=new TextEncoder(),ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),bad=()=>new Error('The old copy could not be read. Nothing was changed.'),out={tasks:[],best:0};
+  const take=t=>{const o=JSON.parse(t);out.tasks.push(...(Array.isArray(o.tasks)?o.tasks:[]));out.best=Math.max(out.best,+o.best||0)};
+  try{if(LS.duesheet)take(LS.duesheet)}catch(e){throw bad()}
+  if(!OLD.locked())return out;
+  let k,L;const open=async t=>{const u=ub(t);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12)))};
+  try{L=JSON.parse(LS.ds_lock);const km=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']),bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ub(L.salt),iterations:L.iter},km,512);k=await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-GCM',false,['decrypt'])}catch(e){throw bad()}
+  try{if(await open(L.check)!=='ds-ok')throw 0}catch(e){throw new Error('That is not the old password.')}
+  try{take(await open(LS.ds_data))}catch(e){throw bad()}
+  return out},
+ merge(S,o){const like=k=>[k.t,k.course||'',k.due||''].join('|').toLowerCase(),ids=new Set(S.tasks.map(k=>k.id)),keys=new Set(S.tasks.map(k=>k.key).filter(Boolean)),seen=new Set(S.tasks.map(like));let n=0;
+  for(const k of o.tasks){if(!k||typeof k.t!=='string'||!k.t||ids.has(k.id)||k.key&&keys.has(k.key)||seen.has(like(k)))continue;
+   const t={due:null,est:30,st:'todo',src:'me',...k,course:String(k.course||'')};if(!/^[\w-]+$/.test(t.id||''))t.id=Math.random().toString(36).slice(2,9);if(t.due&&Date.parse(t.due)<Date.now())t.nf=1;
+   S.tasks.push(t);ids.add(t.id);if(t.key)keys.add(t.key);n++}
+  S.best=Math.max(S.best||0,o.best);return n},
+ // The server has to accept the merged tasks before anything here changes.
+ async run(S,pw,read){const o=read||await OLD.read(pw),next=JSON.parse(JSON.stringify(S)),added=OLD.merge(next,o);await api('PUT','/api/state',{data:JSON.stringify(next)});
+  OLD.merge(S,{tasks:added?next.tasks.slice(-added):[],best:next.best});DSLOCK.save(S);LS.ds_old='1';return{added}},
+ drop(){for(const k of['ds_data','ds_lock','duesheet','ds_old'])LS.removeItem(k)}};
 setInterval(()=>{if(dirty&&navigator.onLine)pushState()},8000);addEventListener('online',()=>{if(dirty)pushState()});
 const CSS=`#ds-lock{position:fixed;inset:0;z-index:2147483647;display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;gap:2vw;padding:3vh 3vw;background:#F7F2FF;color:#1c1233;font:16px/1.45 "Fraunces",Georgia,serif;overflow:hidden;--ink:#1c1233;--gold:#F2C94C;--gold2:#C9962B;--gold3:#F7D774}
 #ds-lock .bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}#ds-lock:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;mix-blend-mode:multiply;opacity:.16;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27160%27 height=%27160%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.8%27 numOctaves=%272%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix type=%27saturate%27 values=%270%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23n)%27/%3E%3C/svg%3E")}
@@ -241,7 +263,7 @@ function room(){let setup=!LS.ds_name;document.documentElement.dataset.theme='ar
  document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&display=swap"><style>'+CSS+'</style>');
  const d=document.createElement('div');d.id='ds-lock';
  d.innerHTML=`<div class="gal"><div class="fr">${MONA()}</div><div class="pl">La Gioconda, reimagined<small>ink and flat colour, after Leonardo</small></div></div>
- <div class="stage"><div class="door" id="door"><div class="behind" id="behind">${BEHIND()}<div class="cp" id="cp"><h2>Connect to Google</h2><p>Choose the account that receives your Canvas emails.</p><div id="cf" hidden></div><button class="gb" id="gb" type="button">${GLOGO}<span>Continue with Google</span></button><div class="e" id="cpe"></div><button class="sk" id="sk" type="button">Skip for now</button></div></div>
+ <div class="stage"><div class="door" id="door"><div class="behind" id="behind">${BEHIND()}<div class="cp" id="cp"><h2>Connect to Google</h2><p>Choose the account that receives your Canvas emails.</p><div id="cf" hidden></div><button class="gb" id="gb" type="button">${GLOGO}<span>Continue with Google</span></button><div class="e" id="cpe"></div><button class="sk" id="sk" type="button">Skip for now</button></div><div class="cp" id="op"></div></div>
  <div class="panel" id="panel">${panelInner(setup)}</div>
  <div class="leaf L">${LEAF(0)}</div><div class="leaf R">${LEAF(1)}</div>${FRAME()}</div></div>`;
  document.body.appendChild(d);artBg(d);
@@ -272,12 +294,20 @@ function room(){let setup=!LS.ds_name;document.documentElement.dataset.theme='ar
   catch(e){fail(nerr(e))}
   finally{busy=false;if(!okk){const g=$('go');if(g){g.disabled=false;g.textContent=label}}}}
  async function opened(){const nmI=$('nm'),p1=$('p1');if(nmI)nmI.disabled=true;if(p1)p1.disabled=true;eyes(1);
+  const wantOld=ME.role!=='admin'&&OLD.has()&&!OLD.done(),guess=wantOld&&OLD.locked()?OLD.read(p1.value).catch(()=>null):null;
   let gm={connected:false,configured:false};if(NATIVE()){try{gm=await dsNative.gmailStatus()}catch(e){}}
   door.classList.add('deco');await sleep(calm?30:1350);door.classList.add('gold');await sleep(calm?30:750);door.classList.add('open');await sleep(calm?30:1000);
   if(ME.role==='admin'){d.classList.add('enter');await sleep(calm?30:800);adminApp();return}
-  let state=blank();try{const r=await api('GET','/api/state');state=JSON.parse(r.data||'{}')}catch(e){try{state=JSON.parse(LS.ds_cache||'{}')}catch(_){}}state.tasks=state.tasks||[];state.cfg=state.cfg||{};
+  let state=blank(),loaded=false;try{const r=await api('GET','/api/state');state=JSON.parse(r.data||'{}');loaded=true}catch(e){try{state=JSON.parse(LS.ds_cache||'{}')}catch(_){}}state.tasks=state.tasks||[];state.cfg=state.cfg||{};
+  if(wantOld&&loaded)await oldStep(state,await guess);
   const connected=NATIVE()?gm.connected:!!state.cfg.gmEmail;gsConnected=NATIVE()&&gm.connected;
   if(connected)return finish(state,false);showConnect(state,gm)}
+ function oldStep(state,read){return new Promise(res=>{const op=$('op'),end=()=>{op.classList.remove('on');op.innerHTML='';res()},who=OLD.owner();
+  const done=n=>{op.innerHTML=`<h2>${n?n+(n===1?' task':' tasks')+' imported':'Nothing new to import'}</h2><p>${n?'They are saved in your account.':'Your account already has these tasks.'} Delete the old copy from this browser?</p><button class="gb" id="odel" type="button">Delete old copy</button><button class="sk" id="okeep" type="button">Keep it</button>`;op.classList.add('on');$('odel').onclick=()=>{OLD.drop();end()};$('okeep').onclick=end;$('okeep').focus()};
+  const ask=msg=>{const lk=OLD.locked();op.innerHTML=`<h2>Import old tasks</h2><p>This browser has tasks${who?' saved by '+esc(who):''} from before accounts moved to the server. ${lk?'Type the password used then. ':''}Your admin can see imported tasks.</p>${lk?'<input id="opw" type="password" placeholder="Old password" aria-label="Old password" autocomplete="off">':''}<button class="gb" id="ogo" type="button">Import</button><div class="e" id="ope" role="alert">${esc(msg)}</div><button class="sk" id="onot" type="button">Not now</button>`;op.classList.add('on');
+   const go=async()=>{const b=$('ogo');if(b.disabled)return;b.disabled=true;b.textContent='Importing...';$('ope').textContent='';try{done((await OLD.run(state,lk?$('opw').value:'')).added)}catch(e){$('ope').textContent=nerr(e);b.disabled=false;b.textContent='Import';if(lk)$('opw').focus()}};
+   $('ogo').onclick=go;$('onot').onclick=end;if(lk){$('opw').onkeydown=e=>{if(e.key==='Enter')go()};$('opw').focus()}};
+  if(read)OLD.run(state,'',read).then(r=>done(r.added),e=>ask(nerr(e)));else ask('')})}
  async function finish(state,did,email){eyes(0);ml.classList.remove('sad');if(did){const e=$('cpe');if(e){e.style.color='#2a7a45';e.textContent='Connected'+(email?' as '+email:'')+'.'}await sleep(calm?30:900)}
   d.classList.add('enter');await sleep(calm?30:800);window.__DS_STATE=state;pend=state;try{LS.ds_cache=JSON.stringify(state)}catch(_){}pushState();start(did||gsConnected)}
  async function showConnect(state,gs){const cp=$('cp'),gb=$('gb'),cf=$('cf'),err=$('cpe');cp.classList.add('on');const needNative=NATIVE()&&!gs.configured;let needWeb=false,cfg={};
@@ -461,8 +491,11 @@ V.link=m=>{const c=S.cfg,nat=!!window.dsNative,ready=nat?!!c.gmKeys:!!webId(),fi
  else if(nat)body=`<div class="fl"><input id="gdid" placeholder="Desktop client ID (ends in .apps.googleusercontent.com)" value="${esc(c.gdid)}" autocomplete="off" autocapitalize="off" spellcheck="false"><input id="gsec" type="password" placeholder="Client secret" autocomplete="off"></div><div class="fl" style="margin-top:10px"><button class="pri" onclick="gmailConnect()">Connect Google</button><button class="ghost" onclick="gmailReset()">Re-enter credentials</button>${ready?`<button class="ghost" onclick="gmailAdv(0)">Cancel</button>`:''}</div><p>Needs a Google client of type <b>Desktop app</b>: Google Cloud Console, APIs &amp; Services, Credentials, Create credentials, OAuth client ID, Application type Desktop app. You only do this once.</p>`;
  else body=`<div class="fl"><input id="gid" placeholder="Web client ID (ends in .apps.googleusercontent.com)" value="${esc(c.gid||GCFG.webClientId)}" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="pri" onclick="saveGidConnect()">Save key &amp; connect</button><button class="ghost" onclick="gidReset()">Re-enter key</button>${ready?`<button class="ghost" onclick="gmailAdv(0)">Cancel</button>`:''}</div><p>Needs a Google client of type <b>Web application</b> with this page's address as an authorized JavaScript origin.</p>`;
  m.innerHTML=`<h2>Accounts</h2><div class="cc"><h2 style="margin-top:10px">Google</h2><p>Connect your Google account so Due Sheet can read the emails Canvas sends you (from instructure.com). Each new assignment email becomes a task that waits for your OK. It is read-only: it never sends, deletes or changes mail.</p>${body}${c.gmAt?`<p>${c.gmEmail?'Connected as '+esc(c.gmEmail)+'. ':''}Last checked ${fmt(c.gmAt)}.</p>`:''}</div>
+ ${!DSOLD.has()?'':`<div class="cc"><h2 style="margin-top:8px">Old tasks</h2>${DSOLD.done()?`<p>The tasks saved in this browser before accounts moved to the server were imported. The old copy is still here.</p><button class="sec" id="olddel" onclick="oldDel()">Delete old copy</button>`:`<p>This browser has tasks${DSOLD.owner()?' saved by '+esc(DSOLD.owner()):''} from before accounts moved to the server. ${DSOLD.locked()?'Type the password used then to add them to your account. ':''}Your admin can see imported tasks.</p><div class="fl">${DSOLD.locked()?'<input id="oldpw" type="password" placeholder="Old password" aria-label="Old password" autocomplete="off">':''}<button class="pri" id="oldgo" onclick="oldGo()">Import</button></div>`}</div>`}
  <div class="cc"><h2 style="margin-top:8px">Reminders</h2><p>Get a notification when it is time to start a task.</p><button class="pri" onclick="askN()">Turn on reminders</button></div>
  <div class="cc"><h2 style="margin-top:8px">Account</h2><p>Your tasks sync to your Due Sheet account on the server. Sign out to leave this device. Your tasks stay safe and come back when you sign in again.</p><div class="fl"><button class="pri" onclick="DSLOCK.lock()">Sign out</button></div><p style="margin-top:10px;color:var(--mut);font-style:italic">Forgot your password? Ask your admin to reset it.</p></div></div>`};
+async function oldGo(){const b=$('#oldgo'),i=$('#oldpw');if(b.disabled)return;b.disabled=true;b.textContent='Importing...';try{const n=(await DSOLD.run(S,i?i.value:'')).added;toast(n?n+(n===1?' task':' tasks')+' imported':'Your account already has these tasks');render()}catch(e){toast(e.message);b.disabled=false;b.textContent='Import'}}
+function oldDel(){if(!confirm('Delete the old copy from this browser? Your account keeps the imported tasks.'))return;DSOLD.drop();render();toast('Old copy deleted')}
 async function changePw(){const e=await DSLOCK.change($('#pwc').value,$('#pwn').value,$('#pwn2').value);if(e)toast(e);else{toast('Password changed');render()}}
 function autoSync(){if(!(window.dsNative&&S.cfg.gmOk)||Date.now()-(S.cfg.al||0)<84e4)return;S.cfg.al=Date.now();save();syncGmail(1)}
 if(window.dsNative)dsNative.gmailStatus().then(s=>{S.cfg.gmOk=s.connected?1:0;S.cfg.gmEmail=s.email||S.cfg.gmEmail||'';S.cfg.gmKeys=s.configured?1:0;save();if(tab==='link')render()}).catch(()=>{});

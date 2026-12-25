@@ -7,13 +7,16 @@
 - `server/worker.js` + Cloudflare D1 `duesheet`：帳號、登入、任務同步、管理員 API（清單／唯讀檢視／重設／刪除／封鎖建立管理員）。API：https://api.duesheet.workers.dev
 - `index.html`：登入室改為連到伺服器驗證；新增管理員後台與「Create an admin account（輸入管理員密碼）」選項；密碼只留在使用者的裝置，伺服器只存單向雜湊，資料存在伺服器。
 - `server/worker.js`、`server/schema.sql`：限制密碼與管理員密碼的錯誤次數（同一名字＋同一網路錯 5 次鎖 15 分鐘；另有整個網路、整個名字、管理員密碼的上限）。新增 `limits` 資料表，只存加密雜湊，不存 IP 或名字；管理員重設密碼會解除該名字的鎖定。**已於 2026-12-25 部署，線上程式與本分支的 `server/worker.js` 相同。**
+- `index.html`：學生可匯入舊版存在瀏覽器的任務（`ds_data`、`ds_lock`）。登入時先試剛輸入的密碼，不符才詢問舊密碼；選「Not now」後可在 Accounts 頁匯入。伺服器確認儲存後，才詢問是否刪除舊資料。**已完成並測試，尚未推到 `main`。**
+- `tests/import.mjs`：用真正的舊版頁面產生資料來測試匯入（34 項通過）。
 - `tests/limits.mjs`、`tests/harness.mjs`：錯誤次數限制的測試（32 項通過）。
 - `google-config.json`：已填入 Web client ID，網站按一下即可選 Google 帳號。
 
 ## 已知 bug / 風險
 - 此環境連不到 workers.dev，實際「瀏覽器 ↔ 伺服器」的連線需你在真機測試（本地已用真 client ＋真 worker 邏輯跑過 13 項測試通過）。
 - 依你的決定，資料改為伺服器可讀（非端對端加密）：管理員與伺服器端看得到任務內容；密碼仍只存雜湊、永不可讀。
-- 改版前存在瀏覽器裡的舊任務尚未匯入新帳號（資料還在該瀏覽器，請勿清除）。
+- 舊任務在匯入前只存在原本的瀏覽器，請勿清除瀏覽器資料；忘記舊密碼就無法救回。
+- 若登入成功但讀取任務剛好失敗，App 會以空白清單開啟，之後儲存可能蓋掉伺服器上的任務（原本就有的問題，尚未修正）。
 - 檔案被攤平在根目錄，需還原資料夾結構才能打包 Mac app。
 - Mac app 尚未用新版 `index.html` 重新打包。
 - 用新登入重新打包 Mac app 時，必須同時修正 Gmail：舊登入會提供加密金鑰，新登入沒有，Gmail 登入會無法儲存。已決定改用 macOS 鑰匙圈。
@@ -24,7 +27,8 @@
 
 ## 下一步
 - 請實測步驟 1：輸入一次錯誤密碼，再正常登入一次。
-- 步驟 2：匯入舊任務。步驟 3：還原 `docs/`、`desktop/` 並打包 Mac app 1.5.0。
+- 你同意後把步驟 2 推到 `main`（網站立即更新）。
+- 步驟 3：還原 `docs/`、`desktop/` 並打包 Mac app 1.5.0。
 - 你實測 https://hansarella.github.io/Tasker/ （更新後請用 Cmd+Shift+R）：學生註冊 → 進 App；點「I already have an account」以管理員身分登入 → 看後台。
 - 需要時用新 `index.html` 重新打包 Apple Silicon Mac app。
 - 你說「Done」→ 封鎖建立管理員並確認檔案中不再出現該選項。

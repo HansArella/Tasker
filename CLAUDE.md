@@ -3,13 +3,15 @@
 Task planner that turns Canvas assignment emails into tasks. Live site: https://hansarella.github.io/Tasker/ (GitHub Pages, served from the root of `main`, so a push to `main` goes live).
 
 ## Files
-- `index.html`: the whole client. The first inline `<script>` is the login room, server sync and admin dashboard (`room`, `boot`, `adminApp`). The `text/plain` block `#ds-app` is the task app; it is only started after sign-in.
+- `index.html`: the whole client. The first inline `<script>` is the login room, server sync and admin dashboard (`room`, `boot`, `adminApp`) and the import of old browser tasks (`DSOLD`). The `text/plain` block `#ds-app` is the task app; it is only started after sign-in.
 - `duesheet-skin.js`: themes, including Artwork. The login page reads its background shader from here, so keep `const FS=` intact.
 - `google-config.json`: Google web client ID (public, not a secret).
 - `server/worker.js`, `server/schema.sql`: Cloudflare Worker `api` with D1 database `duesheet`. Pushing does NOT deploy it; deploy separately. See `server/README.md`.
 - `main.js`, `preload.js`, `prepare.js`, `package.json`: Electron Mac app (Apple Silicon). These were flattened to the root and expect `desktop/`, `desktop/scripts/`, `desktop/build/icon.icns` and `docs/`, so the build does not run until that layout is restored. The last packaged app is the older offline version.
 
 ## Test
+`node tests/import.mjs` checks the import of tasks saved by the old offline version. It creates its data with the real old page from commit `9eb7bbd`, so it needs full git history.
+
 `node tests/limits.mjs` checks the limits on wrong passwords and admin codes (no browser needed). `tests/harness.mjs` builds the test database from `server/schema.sql`.
 
 `node tests/e2e.mjs` (Node 22+, `npm i -g playwright`, then `npx playwright install chromium`). It runs the real Worker code on in-memory SQLite and drives the real page. Also check the UI at 1440px and 390px.
