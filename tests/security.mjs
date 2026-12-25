@@ -1,5 +1,5 @@
 // Server checks: hostile input, sign-up limits, sessions and passwords. Run: node tests/security.mjs
-import { worker, env, db, TEST_ADMIN, TEST_PW, TEST_CODE } from './harness.mjs';
+import { worker, env, db, TEST_ADMIN, TEST_PW, makeAdmin } from './harness.mjs';
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log((c?'ok  ':'FAIL')+' '+m)};
 const MIN=60e3,HOUR=60*MIN,DAY=24*HOUR,realNow=Date.now;let shift=0;Date.now=()=>realNow()+shift;
 const call=async(method,path,body,{ip='203.0.113.1',token,e=env}={})=>{const headers={'Content-Type':'application/json','CF-Connecting-IP':ip};if(token)headers.Authorization='Bearer '+token;
@@ -14,6 +14,8 @@ const users=()=>call('GET','/api/admin/users',null,{token:boss}),countsOf=async 
 const reset=(id,newPassword)=>call('POST','/api/admin/user/'+id+'/reset',{newPassword},{token:boss});
 const sessions=id=>db.prepare('SELECT COUNT(*) c FROM sessions WHERE user_id=?').get(id).c;
 
+await test('sign-up can never make an admin',async t=>{const a=await signup('Sneaky',{},{adminCode:'anything',role:'admin'});ok(a.user.role==='student'&&(await call('GET','/api/admin/users',null,{token:a.token})).status===403,t());
+ ok((await call('POST','/api/admin/seal',null,{token:boss})).status===404&&(await call('GET','/api/public',null,{token:boss})).status===404,t('old routes are gone'))});
 await test('the user list counts tasks',async t=>{const {token}=await signup('Counted'),past=new Date(Date.now()-HOUR).toISOString(),soon=new Date(Date.now()+HOUR).toISOString();
  await put(token,{tasks:[{st:'todo',due:past},{st:'todo',due:soon},{st:'todo',due:null},{st:'done',due:past},{st:'inbox',due:past},null]});
  const c=await countsOf('Counted');ok(c.total===4&&c.done===1&&c.overdue===1,t(JSON.stringify(c)))});
@@ -43,7 +45,7 @@ await test('a password set by an admin is temporary',async t=>{const s=await sig
  const o={token:l.token};ok((await call('GET','/api/state',null,o)).status===403&&(await put(l.token,{tasks:[]})).status===403,t('tasks stay closed until then'));ok((await call('GET','/api/me',null,o)).mustChange===true,t('reload still knows'));
  await call('POST','/api/password',{current:'admin-pw',password:'my-own-pw'},o);const st=await call('GET','/api/state',null,o);ok(st.status===200&&/mine/.test(st.data),t('then the tasks are back'));
  ok((await login('Temp','admin-pw')).status===401&&!(await login('Temp','my-own-pw')).mustChange,t('the admin no longer knows it'))});
-await test('a temporary password also closes the dashboard',async t=>{const a=await signup('Adm2',{},{adminCode:TEST_CODE});await reset(a.user.id,'admin-pw');const l=await login('Adm2','admin-pw');ok((await call('GET','/api/admin/users',null,{token:l.token})).status===403,t())});
+await test('a temporary password also closes the dashboard',async t=>{const a=await signup('Adm2');makeAdmin(a.user.id);await reset(a.user.id,'admin-pw');const l=await login('Adm2','admin-pw');ok((await call('GET','/api/admin/users',null,{token:l.token})).status===403,t())});
 await test('deleting a user leaves nothing behind',async t=>{const s=await signup('Bye');await reset(s.user.id,'admin-pw');await login('Bye','admin-pw');await call('DELETE','/api/admin/user/'+s.user.id,null,{token:boss});
  const left=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().filter(x=>JSON.stringify(db.prepare('SELECT * FROM '+x.name).all()).includes(s.user.id));ok(!left.length,t(left.map(x=>x.name).join()))});
 console.log('\n'+pass+' passed, '+fail+' failed');process.exit(fail?1:0);

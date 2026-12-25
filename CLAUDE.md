@@ -18,7 +18,7 @@ The test files use different ports, so they can run at the same time.
 
 `node tests/import.mjs` checks the import of tasks saved by the old offline version. It creates its data with the real old page from commit `9eb7bbd`, so it needs full git history.
 
-`node tests/limits.mjs` checks the limits on wrong passwords and admin codes (no browser needed). `tests/harness.mjs` builds the test database from `server/schema.sql`.
+`node tests/limits.mjs` checks the limits on wrong passwords (no browser needed). `tests/harness.mjs` builds the test database from `server/schema.sql`.
 
 `node tests/e2e.mjs` (Node 22+, `npm i -g playwright`, then `npx playwright install chromium`). It runs the real Worker code on in-memory SQLite and drives the real page. Also check the UI at 1440px and 390px.
 
@@ -26,8 +26,9 @@ The test files use different ports, so they can run at the same time.
 - Ask the server only when needed. Saves go through `pushState`, which skips unchanged data. Do not add polling.
 - Tasks loaded from anywhere go through `tidy` before they reach the page, because the templates put ids and minutes straight into HTML. Escape text with `esc`.
 - Canvas emails only count when the real sender address is at instructure.com (`fromCanvas`).
-- This repo is public. Never commit passwords, the admin code, their hashes, or `google-desktop.json`.
+- This repo is public. Never commit passwords, their hashes, or `google-desktop.json`.
 - Passwords are stored only as salted hashes and are never shown. Admins can reset them.
+- Sign-up only makes students. Do not add a way to create admins in the page or the API.
 - Gmail is read-only, only reads mail from instructure.com, and its tokens stay in the user's browser.
 - "View as" is read-only and for student accounts only; the server refuses it for other admins.
 - Never start the app with an empty or cached list when loading from the server fails. The next save would overwrite the real tasks.

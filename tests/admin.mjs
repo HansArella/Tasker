@@ -2,12 +2,12 @@
 process.env.API_PORT='8780';process.env.WEB_PORT='8102';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-const { TEST_ADMIN, TEST_PW, TEST_CODE } = await import('./server.mjs');
+const { TEST_ADMIN, TEST_PW, makeAdmin } = await import('./server.mjs');
 const { chromium } = createRequire(import.meta.url)(execSync('npm root -g').toString().trim()+'/playwright');
 const base='http://127.0.0.1:8102/',API='http://127.0.0.1:8780';let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log((c?'ok  ':'FAIL')+' '+m)};
 const b=await chromium.launch();
 const call=async(m,path,token,body)=>{const r=await fetch(API+path,{method:m,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body&&JSON.stringify(body)});return{status:r.status,...await r.json()}};
-const account=async(name,tasks,adminCode)=>{const r=await call('POST','/api/signup',null,{name,password:'secret1',adminCode});if(tasks)await call('PUT','/api/state',r.token,{data:JSON.stringify({tasks:tasks.map((t,i)=>({id:'k'+i,t,course:'',due:null,est:30,st:'todo',src:'me'})),cfg:{},best:0})});return r};
+const account=async(name,tasks,admin)=>{const r=await call('POST','/api/signup',null,{name,password:'secret1'});if(admin)makeAdmin(r.user.id);if(tasks)await call('PUT','/api/state',r.token,{data:JSON.stringify({tasks:tasks.map((t,i)=>({id:'k'+i,t,course:'',due:null,est:30,st:'todo',src:'me'})),cfg:{},best:0})});return r};
 const saved=async token=>JSON.parse((await call('GET','/api/state',token)).data);
 const signIn=async(p,name,pw='secret1')=>{await p.goto(base);if(await p.$('#p2'))await p.click('#mode');await p.fill('#nm',name);await p.fill('#p1',pw);await p.click('#go')};
 const inApp=p=>p.waitForFunction(()=>!document.getElementById('ds-lock')&&document.querySelector('#tabs button'));
@@ -35,7 +35,7 @@ const cases={
  'load fails on reload':async(p,t)=>{await signIn(p,'ReloadFail');await p.click('#cp.on #sk');await inApp(p);const s=await failGets(p,'/api/state');await p.reload();await p.waitForSelector('#again');await p.waitForTimeout(900);ok(s.puts===0&&await tok(p),t('stays signed in, saves nothing'));
   s.down=false;await p.click('#again');await inApp(p);ok(await p.evaluate(()=>S.tasks.length)===2,t('Try again works'));
   await p.evaluate(()=>{localStorage.ds_tok='expired'});await p.reload();await p.waitForSelector('#nm');ok(!await tok(p),t('an expired sign-in goes to the login page'))}};
-const stu=await account('ViewMe',['Student work']),adm=await account('OtherAdmin',['Private'],TEST_CODE),adm2=await account('GoogleAdmin',null,TEST_CODE);await account('LoadFail',['a','b']);await account('ReloadFail',['a','b']);
+const stu=await account('ViewMe',['Student work']),adm=await account('OtherAdmin',['Private'],true),adm2=await account('GoogleAdmin',null,true);await account('LoadFail',['a','b']);await account('ReloadFail',['a','b']);
 ok((await call('GET','/api/admin/user/'+stu.user.id+'/state',adm2.token)).status===200,'server: admin can view a student');
 const no=await call('GET','/api/admin/user/'+adm.user.id+'/state',adm2.token);ok(no.status===403&&!no.data,'server: admin cannot view another admin');
 await Promise.all(Object.entries(cases).map(async([n,f])=>{const c=await b.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(8000);await p.route(/google\.com|googleapis|gstatic/,r=>r.abort());

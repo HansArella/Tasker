@@ -99,7 +99,6 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (p === '/') return new Response('Due Sheet API. OK.', { headers: Object.assign({ 'Content-Type': 'text/plain' }, cors) });
     try {
-      if (p === '/api/public' && req.method === 'GET') { const open = await cfg(env, 'admin_open'); return j({ adminOpen: open === '1' }); }
       if (p === '/api/signup' && req.method === 'POST') {
         const b = await req.json().catch(() => ({}));
         const name = text(b.name).trim(), pw = text(b.password), email = text(b.email).trim();
@@ -110,16 +109,7 @@ export default {
         if (email.length > 254) return err(400, 'That email address is too long.');
         const name_lc = name.toLowerCase();
         if (await env.DB.prepare('SELECT id FROM users WHERE name_lc=?').bind(name_lc).first()) return err(409, 'That name is taken.');
-        let role = 'student';
-        if (b.adminCode) {
-          if (await cfg(env, 'admin_open') !== '1') return err(403, 'Admin creation is closed.');
-          const gs = await cfg(env, 'gate_salt'), gh = await cfg(env, 'gate_hash');
-          const rules = [{ k: 'code:' + await hid(env, 'net|' + network(req)), max: 5, ms: HOUR }, { k: 'code:all', max: 20, ms: 24 * HOUR }];
-          const stop = await take(env, rules); if (stop) return stop;
-          if (!safeEq(await pbkdf2(text(b.adminCode), gs, 100000), gh)) return err(403, 'Wrong admin code.');
-          await refund(env, rules);
-          role = 'admin';
-        }
+        const role = 'student';
         const full = await take(env, [
           { k: 'signup:' + await hid(env, 'net|' + network(req)), max: 40, ms: HOUR, msg: 'Too many new accounts from this network.' },
           { k: 'signup:all', max: 200, ms: 24 * HOUR, msg: 'Too many new accounts today.' }]);
@@ -221,10 +211,6 @@ export default {
             await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(id).run();
             return j({ ok: true });
           }
-        }
-        if (p === '/api/admin/seal' && req.method === 'POST') {
-          await env.DB.prepare('INSERT OR REPLACE INTO config(k,v) VALUES(?,?)').bind('admin_open', '0').run();
-          return j({ ok: true, adminOpen: false });
         }
       }
       return err(404, 'Not found.');
