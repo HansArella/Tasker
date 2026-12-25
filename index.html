@@ -7,7 +7,7 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--bg:#f2f3f5;--sf:#fff;--ink:#111318;--mut:#6a7080;--hair:#e2e4e9;--soft:#eceef2;--ac:#ff4a1c;--onA:#fff;--red:#e5334b;--hl:#ffe14d;--ts:80%;--tb:92%;--tx:30%;--ccl:44%;--f:"Bricolage Grotesque",system-ui,-apple-system,"Noto Sans TC",sans-serif;--paper:var(--bg);--rule:var(--hair);--green:var(--ink);--pri:var(--ac);--onP:var(--onA);--h:var(--f)}
-[data-theme=dark]{--bg:#0d0e11;--sf:#16181c;--ink:#f1f2f5;--mut:#9097a6;--hair:#262a31;--soft:#1f2228;--ac:#ff6a45;--onA:#16181c;--red:#ff7a8c;--hl:#ffd84a;--ts:32%;--tb:24%;--tx:80%;--ccl:64%}
+[data-theme=dark]{color-scheme:dark;--bg:#0d0e11;--sf:#16181c;--ink:#f1f2f5;--mut:#9097a6;--hair:#262a31;--soft:#1f2228;--ac:#ff6a45;--onA:#16181c;--red:#ff7a8c;--hl:#ffd84a;--ts:32%;--tb:24%;--tx:80%;--ccl:64%}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--f);letter-spacing:-.005em;-webkit-font-smoothing:antialiased;padding-bottom:130px;transition:background-color .3s,color .3s}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;transition:transform .12s,background-color .2s}button:active{transform:scale(.96)}
@@ -43,10 +43,17 @@ summary:after{content:"";width:8px;height:8px;border:solid var(--mut);border-wid
 .gr{display:grid;grid-template-columns:34px 44px minmax(190px,2.4fr) minmax(110px,1fr) 204px 64px 128px 72px 38px;min-width:900px;align-items:center;border-bottom:1px solid var(--hair)}.gr:last-child{border:0}
 .gh{color:var(--mut);font-size:12px;font-weight:600}.gh b{padding:10px 8px}.gr input{background:transparent;border-radius:8px;width:100%;font-weight:500;padding:11px 8px}.gr input:focus{background:var(--soft)}
 .gr.dn input{opacity:.5;text-decoration:line-through}.rn{align-self:stretch;display:grid;place-items:center;color:var(--mut);font-size:12px}.x{color:var(--mut);font-size:20px}.gr span{padding:0 8px;font-size:13px;color:var(--mut)}.gs em{display:none}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal>*{min-height:60px;padding:6px;border-radius:14px;background:var(--sf);text-align:left}
-.cal .wd{background:none;min-height:0;text-align:center;color:var(--mut);font-size:12px;font-weight:600;padding:0}.day{display:flex;flex-direction:column;gap:4px}.day b{font-weight:600}.day.out{background:none}
-.day.today b{color:var(--ac)}.day.sel{background:var(--ink);color:var(--bg)}.day i{display:block;height:4px;border-radius:2px;background:hsl(var(--c,200) 70% var(--ccl))}.day i.od{background:var(--red)}
-.nav2{display:flex;align-items:center;gap:8px;margin:24px 0 12px}.nav2 h2{margin:0;flex:1}
+.mc{display:grid;gap:34px;margin:26px 0;--on:var(--pv,var(--ac))}.mc>.cc{margin:0;padding:16px;min-width:0}.mc .cc h2{margin:0}
+.mh{display:flex;align-items:center;gap:8px;margin-bottom:12px}.mh h2{flex:1}.mh .ghost{min-width:42px;min-height:42px;padding:0 14px;background:var(--soft)}.mh .ghost[aria-label]{font-size:22px;line-height:1}.mh .ghost:disabled{opacity:.45;cursor:default}
+.mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--hair)}.mg .w{text-align:center;color:var(--ink);font-size:13px;font-weight:600;padding:4px 0 8px;border-bottom:1px solid var(--hair)}
+.mday{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;min-height:102px;padding:5px;text-align:left;border:solid var(--hair);border-width:0 1px 0 0;border-radius:0}.mday:nth-child(n+15){border-top-width:1px}.mday:nth-child(7n+1){border-left-width:1px}.mday:active{transform:none}.mday:hover{background:var(--soft)}
+.mday b{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;font-weight:600;font-size:15px}.mday.out b{color:var(--mut);font-weight:400;opacity:.75}.mday.out .mt{opacity:.55}.mday.today b{background:var(--on);color:#fff;font-weight:700}
+.mday.sel{box-shadow:inset 0 0 0 3px var(--on)}.mday:focus-visible{z-index:1}
+.mt{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;font-weight:600;line-height:18px;padding:0 5px;border-radius:3px;background:hsl(var(--c) var(--ts) var(--tb));color:hsl(var(--c) 55% var(--tx))}.mt.od{background:var(--red);color:var(--sf2,#fff)}.mt.dn{text-decoration:line-through;opacity:.6}.mm{font-size:12px;color:var(--mut);padding:0 5px;white-space:nowrap}
+.dh{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.dh h2{flex:1}.ag{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;min-height:58px;padding:8px 0;border-bottom:1px solid var(--hair)}.ag .ck{margin:0}.ag .tt{overflow-wrap:anywhere}.ag .chip{margin:3px 0 0;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.at{text-align:right;padding-left:10px;white-space:nowrap}.at time{display:block;font-weight:700}.mc .add{margin-top:16px}.none{padding:14px 0 4px!important;margin:0!important}
+@media(min-width:1000px){.mc{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}}
+@media(max-width:640px){.mc>.cc{padding:12px 10px}.mc .cc h2{font-size:21px}.mh{gap:6px}.mday{min-height:64px;padding:3px 0;align-items:center}.mt{width:80%;height:5px;padding:0;font-size:0;border-radius:2px;background:hsl(var(--c) 70% var(--ccl))}.mm{font-size:11px;line-height:1;padding:0}.mm span{display:none}.mh .ghost{padding:0 12px}.tools{flex-wrap:wrap}}
 .ch{width:100%;display:block;margin:8px 0}.gl{stroke:var(--hair)}.vl{font:600 11px var(--f);fill:var(--ink)}.al{font:11px var(--f);fill:var(--mut)}
 #arena{position:relative;height:320px;border-radius:24px;background:var(--sf) radial-gradient(var(--hair) 1.5px,transparent 1.5px) 0 0/22px 22px;overflow:hidden;touch-action:manipulation}
 #dot{position:absolute;width:56px;height:56px;border-radius:50%;background:var(--ac)}
@@ -81,8 +88,9 @@ if(LS.ds_out){const t=LS.ds_out;fetch(API+'/api/logout',{method:'POST',headers:{
 const DSLOCK=window.DSLOCK={ready:()=>ready,save(S){if(!ready)return;pend=S;try{LS.ds_cache=JSON.stringify(S)}catch(e){}if(!tm)tm=setTimeout(()=>{tm=0;pushState()},700)},async lock(){await pushState();await signOut()},admin(){if(ME&&ME.role==='admin'&&!document.getElementById('adm'))adminApp()},getAuto(){return+LS.ds_autolock||0},autoLock(m){LS.ds_autolock=String(+m||0)},async change(cur,a,b){if(a!==b)throw new Error('The two new passwords do not match.');if(a.length<6)throw new Error('Use at least 6 characters.');await api('POST','/api/password',{current:cur,password:a})}};
 // Saved tasks can come from an old file or from someone who had the password, and the pages put ids and minutes straight into HTML. Everything loaded passes through here first.
 const str=v=>typeof v==='string'?v:'',num=(v,d)=>typeof v==='number'&&isFinite(v)?v:d,newId=()=>Math.random().toString(36).slice(2,9);
+const tidyDue=window.tidyDue=v=>{const s=str(v),m=s.match(/^(\d{4})-(\d\d)-(\d\d)$/);if(m)return new Date(+m[1],m[2]-1,+m[3],23,59).toISOString();return s&&!isNaN(Date.parse(s))?s:null}; // a date alone means the end of that day here, not midnight in London
 const tidyTask=k=>{const o={...k};o.id=/^[\w-]{1,64}$/.test(str(k.id))?k.id:newId();for(const f of['t','course','src'])o[f]=str(k[f]);for(const f of['key','sub'])if(f in k)o[f]=str(k[f]);
- o.due=k.due&&!isNaN(Date.parse(str(k.due)))?k.due:null;o.est=Math.max(0,num(k.est,30));o.st=['inbox','todo','done'].includes(k.st)?k.st:'todo';if('doneAt'in k)o.doneAt=num(k.doneAt,null);return o};
+ o.due=tidyDue(k.due);o.est=Math.max(0,num(k.est,30));o.st=['inbox','todo','done'].includes(k.st)?k.st:'todo';if('doneAt'in k)o.doneAt=num(k.doneAt,null);return o};
 const tidy=s=>{const o={...(s&&typeof s==='object'?s:{})},ids=new Set(),c={...(o.cfg&&typeof o.cfg==='object'?o.cfg:{})};
  o.tasks=(Array.isArray(o.tasks)?o.tasks:[]).filter(k=>k&&typeof k==='object'&&!Array.isArray(k)).map(k=>{const x=tidyTask(k);while(ids.has(x.id))x.id=newId();ids.add(x.id);return x});
  for(const f of['gid','gmEmail','gmFor'])if(f in c)c[f]=str(c[f]);for(const f of['gmAt','al'])if(f in c)c[f]=num(c[f],0);if('gone'in c&&!Array.isArray(c.gone))c.gone=[];o.cfg=c;o.best=num(o.best,0);return o};
@@ -224,11 +232,11 @@ async function artBg(d){try{const src=await(await fetch('duesheet-skin.js')).tex
  gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  const a=gl.getAttribLocation(p,'a'),u=n=>gl.getUniformLocation(p,n);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
  gl.uniform1f(u('Z'),1);gl.uniform3f(u('A'),.447,.341,1);gl.uniform3f(u('B'),1,.31,.529);gl.uniform3f(u('C'),.208,.851,.91);
- const uR=u('R'),uM=u('M'),uT=u('T'),m={x:innerWidth/2,y:innerHeight/2,tx:innerWidth/2,ty:innerHeight/2};let dpr=1,ql=1,ft=[],T=0,t0=performance.now();const born=t0;
+ const uR=u('R'),uM=u('M'),uT=u('T'),m={x:innerWidth/2,y:innerHeight/2,tx:innerWidth/2,ty:innerHeight/2};let dpr=1,ql=1,ft=[],bad=0,T=0,t0=performance.now();const born=t0;
  const rs=()=>{dpr=Math.min(devicePixelRatio||1,1.5)*ql;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;gl.viewport(0,0,cv.width,cv.height)},mv=e=>{m.tx=e.clientX;m.ty=e.clientY};rs();
  addEventListener('resize',rs);addEventListener('pointermove',mv);if(!d.isConnected)return;d.prepend(cv);
  const f=now=>{if(!d.isConnected){removeEventListener('resize',rs);removeEventListener('pointermove',mv);const x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext();return}
-  requestAnimationFrame(f);if(document.hidden){t0=now;return}if(now-born>1000&&ql>.4&&ft.push(now-t0)>9){ft.sort((a,b)=>a-b);if(ft[5]>40){ql*=.6;rs()}ft=[]}const dt=Math.max(0,Math.min((now-t0)/1e3,.05)),e=1-Math.pow(.001,dt);t0=now;T+=dt*(calm?.05:1);m.x+=(m.tx-m.x)*e*.6;m.y+=(m.ty-m.y)*e*.6;
+  requestAnimationFrame(f);if(document.hidden){t0=now;return}if(now-born>1000&&ql>.4&&ft.push(now-t0)>9){ft.sort((a,b)=>a-b);bad=ft[5]>40?bad+1:0;if(bad>2){bad=0;ql*=.6;rs()}ft=[]}const dt=Math.max(0,Math.min((now-t0)/1e3,.05)),e=1-Math.pow(.001,dt);t0=now;T+=dt*(calm?.05:1);m.x+=(m.tx-m.x)*e*.6;m.y+=(m.ty-m.y)*e*.6;
   gl.uniform2f(uR,cv.width,cv.height);gl.uniform2f(uM,m.x*dpr,(innerHeight-m.y)*dpr);gl.uniform1f(uT,T);gl.drawArrays(gl.TRIANGLES,0,3)};requestAnimationFrame(f)}catch(e){}}
 const ADMCSS=`#adm,#adm-modal,#adm-toast{--ink:#1c1233;--sf:#FBF7FF;--gold:#F2C94C;--gold2:#C9962B;--mut:#5b4f7c;--red:#B0123F;color:var(--ink);font:16px/1.5 "Fraunces",Georgia,serif}
 #adm{position:fixed;inset:0;overflow:auto;background:#F7F2FF;z-index:2147483000}
@@ -396,9 +404,12 @@ document.addEventListener('DOMContentLoaded',ui)})();
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S=window.__DS_STATE||{tasks:[],cfg:{},best:0};
 const save=()=>DSLOCK.save(S),uid=()=>Math.random().toString(36).slice(2,9),th=()=>document.documentElement.dataset.theme;
-const fmt=d=>d?new Date(d).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'—';
+const fmt=d=>d?new Date(d).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',...(new Date(d).getFullYear()===new Date().getFullYear()?{}:{year:'numeric'})}):'—';
+// Days are always local calendar days. Never add 24 hours to get to the next one: summer time makes some days 23 or 25 hours long.
+const dayOf=(d,n=0)=>{const x=new Date(d);return new Date(x.getFullYear(),x.getMonth(),x.getDate()+n)},ymd=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,'0')).join('-'),clock=d=>new Date(d).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),daysTo=d=>Math.round((dayOf(d)-dayOf(Date.now()))/864e5);
+const WK=(()=>{try{const l=new Intl.Locale(navigator.language);return(l.getWeekInfo?l.getWeekInfo():l.weekInfo).firstDay%7}catch(e){return 0}})(); // first day of the week where you are, 0 is Sunday
 const toLoc=d=>{if(!d)return'';const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,16)};
-const rel=d=>{const m=Math.round((new Date(d)-Date.now())/6e4),a=Math.abs(m),u=a<60?a+'m':a<1440?Math.round(a/60)+'h':Math.round(a/1440)+'d';return m<0?u+' late':'in '+u};
+const rel=d=>{const m=Math.round((new Date(d)-Date.now())/6e4),a=Math.abs(m);if(!a)return'now';const u=a<60?a+'m':a<1440?Math.min(23,Math.round(a/60))+'h':Math.abs(daysTo(d))+'d';return m<0?u+' late':'in '+u};
 const BUF=15,startBy=k=>k.due?new Date(new Date(k.due)-(k.est+BUF)*6e4):null,byDue=(a,b)=>new Date(a.due||9e15)-new Date(b.due||9e15),same=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
 const hue=s=>Math.abs([...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%360,chip=c=>c?`<span class="chip" style="--c:${hue(c)}">${esc(c)}</span>`:'';
 const mk=(n,h,mi)=>{const x=new Date();x.setDate(x.getDate()+n);x.setHours(h,mi,0,0);return x};
@@ -407,7 +418,7 @@ const when=k=>{if(!k.due)return'';const od=k.st==='todo'&&new Date(k.due)<Date.n
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)};
 const ckb=k=>`<button class="ck ${k.id===JD?'just':''}" aria-label="Toggle done" onclick="ed('${k.id}','st','${k.st==='done'?'todo':'done'}')">${k.st==='done'?TICK:''}</button>`;
 const line=(k,nx)=>`<div class="ln ${k.st==='done'?'dn':''}${nx?' nx':''}" style="--c:${hue(k.course||'-')}">${ckb(k)}<div class="t"><span class="tt">${esc(k.t)}</span>${chip(k.course)}${nx&&k.due?`<div class="sb">Start by ${fmt(startBy(k))}</div>`:''}</div>${when(k)||'<span></span>'}</div>`;
-let JD='',inOpen=1,tab='home',fresh=1,Q={d:'today'},cal={y:new Date().getFullYear(),m:new Date().getMonth(),s:new Date()};
+let JD='',inOpen=1,tab='home',fresh=1,Q={d:'today'},cal={y:new Date().getFullYear(),m:new Date().getMonth(),s:new Date(new Date().setHours(0,0,0,0))};
 const TABS=[['home','Home'],['cal','Calendar'],['stats','Charts'],['game','Play']];
 const go=t=>{tab=t;fresh=1;render();scrollTo(0,0)};
 function setTheme(t){document.documentElement.dataset.theme=t;localStorage.dsTheme=t;$('meta[name=theme-color]').content=t==='dark'?'#0d0e11':'#f2f3f5';render()}
@@ -421,16 +432,19 @@ function render(){const now=new Date(),o=S.tasks.filter(k=>k.st==='todo'&&k.due)
  $('#th').innerHTML=[['light','Light'],['dark','Dark']].map(([v,n])=>`<button class="${th()===v?'on':''}" onclick="setTheme('${v}')">${n}</button>`).join('');
  if(!$('#pill'))$('#tabs').innerHTML='<i id="pill"></i>'+TABS.map(([i,n])=>`<button onclick="go('${i}')">${n}</button>`).join('');
  const ix=TABS.findIndex(x=>x[0]===tab),pl=$('#pill');pl.style.transform=`translateX(${Math.max(ix,0)*100}%)`;pl.style.opacity=ix<0?0:1;$('#tabs').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===ix));
- $('#main').className=fresh?'in':'';fresh=0;$('#fab').style.display=tab==='home'||tab==='cal'?'grid':'none';V[tab]($('#main'));JD=''}
+ $('#main').className=fresh?'in':'';fresh=0;$('#fab').style.display=tab==='home'?'grid':'none';V[tab]($('#main'));JD=''}
 const V={};
 function addRow(){return`<div class="add"><input id="nt" placeholder="New task"><div class="seg" id="qd">${[['today','Today'],['tom','Tomorrow'],['pick','Pick date']].map(([v,n])=>`<button class="${Q.d===v?'on':''}" onclick="setQ('${v}',this)">${n}</button>`).join('')}</div><input id="nd" type="date" style="display:${Q.d==='pick'?'':'none'}"><input id="ntm" type="time" value="17:00"><select id="ne">${[15,30,45,60,90,120].map(n=>`<option ${n===30?'selected':''} value="${n}">${n} min</option>`).join('')}</select><button class="pri" onclick="addMine()">Add task</button></div>`}
 function setQ(v,b){Q.d=v;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('#nd').style.display=v==='pick'?'':'none'}
 function addMine(){const t=$('#nt').value.trim();if(!t)return toast('Type a task name first');let d;
- if(Q.d==='pick'){if(!$('#nd').value)return toast('Pick a date');d=new Date($('#nd').value+'T00:00')}else d=mk(Q.d==='tom'?1:0,0,0);
+ if(Q.d==='pick'){if(!$('#nd').value)return toast('Pick a date');d=new Date($('#nd').value+'T00:00')}else d=dayOf(Date.now(),Q.d==='tom'?1:0);
  const[h,mi]=($('#ntm').value||'17:00').split(':');d.setHours(+h,+mi,0,0);add({t,due:d.toISOString(),est:+$('#ne').value});save();closeAdd();render()}
+// The browser reports a half-typed year such as 0002, and redrawing would take the field away. So: save real dates only, redraw when done.
+let dueLate=0;function dueIn(id,el){const d=el.value?new Date(el.value):null,k=S.tasks.find(x=>x.id===id);if(d&&!(d.getFullYear()>1999))return;k.due=d?d.toISOString():null;k.nf=0;dueLate=1;save()}
+function dueOut(){setTimeout(()=>{if(dueLate&&!document.activeElement.closest('.gr')){dueLate=0;render()}},200)}
 function grid(r){r=r.sort((a,b)=>(a.st==='done')-(b.st==='done')||byDue(a,b));
- return`<div class="grid"><div class="gr gh"><i></i><i></i><b>Task</b><b>Course</b><b>Due</b><b>Min</b><b>Start by</b><b>From</b><i></i></div>${r.map((k,i)=>`<div class="gr ${k.st==='done'?'dn':''}" style="--c:${hue(k.course||'-')}"><i class="rn">${i+1}</i>${ckb(k)}<input class="gt" value="${esc(k.t)}" onchange="ed('${k.id}','t',this.value)"><input class="gc" value="${esc(k.course)}" onchange="ed('${k.id}','course',this.value)"><input class="gd" type="datetime-local" value="${toLoc(k.due)}" onchange="ed('${k.id}','due',this.value?new Date(this.value).toISOString():null)"><input class="ge" type="number" value="${k.est}" min="5" step="5" onchange="ed('${k.id}','est',+this.value)"><span class="gs">${startBy(k)?'<em>Start by </em>'+fmt(startBy(k)):'—'}</span><span class="gf">${esc(k.src)}</span><button class="x" aria-label="Delete" onclick="del('${k.id}')">×</button></div>`).join('')||'<p class="m" style="padding:14px">Empty. Add your first task above.</p>'}</div><p class="m">Start by = due time − minutes needed − ${BUF} min buffer. That is when you get a reminder.</p>`}
-V.home=m=>{const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),mon=new Date(hd);mon.setDate(hd.getDate()-(hd.getDay()+6)%7);
+ return`<div class="grid"><div class="gr gh"><i></i><i></i><b>Task</b><b>Course</b><b>Due</b><b>Min</b><b>Start by</b><b>From</b><i></i></div>${r.map((k,i)=>`<div class="gr ${k.st==='done'?'dn':''}" style="--c:${hue(k.course||'-')}"><i class="rn">${i+1}</i>${ckb(k)}<input class="gt" value="${esc(k.t)}" onchange="ed('${k.id}','t',this.value)"><input class="gc" value="${esc(k.course)}" onchange="ed('${k.id}','course',this.value)"><input class="gd" type="datetime-local" value="${toLoc(k.due)}" onchange="dueIn('${k.id}',this)" onblur="dueOut()"><input class="ge" type="number" value="${k.est}" min="5" step="5" onchange="ed('${k.id}','est',+this.value)"><span class="gs">${startBy(k)?'<em>Start by </em>'+fmt(startBy(k)):'—'}</span><span class="gf">${esc(k.src)}</span><button class="x" aria-label="Delete" onclick="del('${k.id}')">×</button></div>`).join('')||'<p class="m" style="padding:14px">Empty. Add your first task above.</p>'}</div><p class="m">Start by = due time − minutes needed − ${BUF} min buffer. That is when you get a reminder.</p>`}
+V.home=m=>{const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),mon=new Date(hd);mon.setDate(hd.getDate()-(hd.getDay()-WK+7)%7);
  const vis=S.tasks.filter(k=>k.st!=='inbox'),on=d=>vis.filter(k=>k.due&&same(k.due,d)),inb=S.tasks.filter(k=>k.st==='inbox').sort(byDue),days=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d});
  const strip=days.map(d=>`<button class="d ${same(d,hd)?'on':''} ${same(d,now)?'today':''}" onclick="hd=new Date(${d.getTime()});render()"><small>${d.toLocaleDateString([],{weekday:'short'})}</small><b>${d.getDate()}</b><i style="visibility:${on(d).some(k=>k.st==='todo')?'visible':'hidden'}"></i></button>`).join('');
  const ts=on(hd).sort(byDue),att=vis.filter(k=>k.st==='todo'&&(!k.due||new Date(k.due)<t0)).sort(byDue),D0=hd.getTime(),PX=1.2,sb=ts.map(k=>Math.max(startBy(k).getTime(),D0)),
@@ -447,17 +461,24 @@ V.home=m=>{const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now
  ${inb.map(k=>`<div class="ln ib"><div class="t"><span class="tt">${esc(k.t)}</span>${chip(k.course)}</div><span class="m" title="${esc(k.sub||'')}">${k.due?'Due '+fmt(k.due):'No due date'}, Canvas email</span><button class="sec" onclick="appr('${k.id}')">Keep</button><button class="ghost" onclick="del('${k.id}')">Skip</button></div>`).join('')}${!inb.length?`<p class="m">${gmReady()?'No Canvas assignment emails waiting.':'Connect Google to bring in your Canvas assignments.'}</p>`:''}${S.cfg.gmAt?`<p class="m">Checked Gmail ${fmt(S.cfg.gmAt)}. Only Canvas assignment emails show up here.</p>`:''}</details>
  <h2>All tasks <small>${vis.length}</small></h2>${grid(vis)}`};
 let hd=new Date(new Date().setHours(0,0,0,0));
-function openAdd(){const o=$('#modal');o.className='on';o.innerHTML=`<div class="scrim" onclick="closeAdd()"></div><div class="sheet"><div class="grab"></div><h2>New task</h2>${addRow()}</div>`;setTimeout(()=>$('#nt').focus(),80)}
+function openAdd(){const d=tab==='cal'?cal.s:hd,n=daysTo(d);Q.d=n===0?'today':n===1?'tom':'pick';const o=$('#modal');o.className='on';o.innerHTML=`<div class="scrim" onclick="closeAdd()"></div><div class="sheet"><div class="grab"></div><h2>New task</h2>${addRow()}</div>`;$('#nd').value=ymd(d);setTimeout(()=>$('#nt').focus(),80)}
 function closeAdd(){$('#modal').className=''}
-V.cal=m=>{const f=new Date(cal.y,cal.m,1),dim=new Date(cal.y,cal.m+1,0).getDate(),ts=S.tasks.filter(k=>k.st!=='inbox'&&k.due),sd=S.tasks.filter(k=>k.st!=='inbox'&&k.due&&same(k.due,cal.s)).sort(byDue);let c='';
- for(let i=0;i<f.getDay();i++)c+='<div class="day out"></div>';
- for(let d=1;d<=dim;d++){const x=new Date(cal.y,cal.m,d),l=ts.filter(k=>same(k.due,x));c+=`<button class="day ${same(x,new Date())?'today':''} ${same(x,cal.s)?'sel':''}" onclick="cal.s=new Date(${cal.y},${cal.m},${d});render()"><b>${d}</b>${l.slice(0,3).map(k=>`<i class="${k.st==='todo'&&new Date(k.due)<new Date()?'od':''}" style="--c:${hue(k.course||'-')}"></i>`).join('')}</button>`}
- m.innerHTML=`<div class="nav2"><h2>${f.toLocaleDateString([],{month:'long',year:'numeric'})}</h2><button class="ghost" aria-label="Previous month" onclick="mv(-1)">‹</button><button class="ghost" aria-label="Next month" onclick="mv(1)">›</button></div>
- <div class="cal">${'SMTWTFS'.split('').map(d=>`<div class="wd">${d}</div>`).join('')}${c}</div>
- <h2>${cal.s.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})} <small>${sd.length} task${sd.length==1?'':'s'}</small></h2>${sd.map(k=>line(k)).join('')||'<p class="m">Nothing on this day.</p>'}
- <div class="add" style="margin-top:14px"><input id="ct" placeholder="Add a task for this day"><input id="ctm" type="time" value="17:00"><select id="cne">${[15,30,45,60,90,120].map(n=>`<option ${n===30?'selected':''} value="${n}">${n} min</option>`).join('')}</select><button class="pri" onclick="calAdd()">Add task</button></div>`};
-function mv(n){const d=new Date(cal.y,cal.m+n,1);cal.y=d.getFullYear();cal.m=d.getMonth();render()}
-function calAdd(){const t=$('#ct').value.trim();if(!t)return toast('Type a task name first');const d=new Date(cal.s),[h,mi]=($('#ctm').value||'17:00').split(':');d.setHours(+h,+mi,0,0);add({t,due:d.toISOString(),est:+$('#cne').value});save();render()}
+V.cal=m=>{const now=new Date(),by={},first=new Date(cal.y,cal.m,1),lead=(first.getDay()-WK+7)%7,cells=Math.ceil((lead+new Date(cal.y,cal.m+1,0).getDate())/7)*7;
+ S.tasks.filter(k=>k.st!=='inbox'&&k.due).sort(byDue).forEach(k=>{const d=ymd(new Date(k.due));(by[d]=by[d]||[]).push(k)});
+ const late=k=>k.st==='todo'&&new Date(k.due)<now,count=n=>n+(n===1?' task':' tasks'),long=d=>d.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()===now.getFullYear()?{}:{year:'numeric'})});
+ let g='';for(let i=0;i<7;i++)g+=`<div class="w">${new Date(2023,0,1+WK+i).toLocaleDateString([],{weekday:'short'})}</div>`;
+ for(let i=0;i<cells;i++){const d=new Date(cal.y,cal.m,1-lead+i),l=by[ymd(d)]||[],on=same(d,cal.s),td=same(d,now),show=l.length>3?2:3;
+  g+=`<button class="mday${d.getMonth()===cal.m?'':' out'}${td?' today':''}${on?' sel':''}" data-d="${ymd(d)}" tabindex="${on?0:-1}" aria-pressed="${on}"${td?' aria-current="date"':''} aria-label="${esc(long(d))}, ${count(l.length)}${l.some(late)?', some overdue':''}" onclick="pick(${d.getFullYear()},${d.getMonth()},${d.getDate()})"><b>${d.getDate()}</b>${l.slice(0,show).map(k=>`<span class="mt${late(k)?' od':k.st==='done'?' dn':''}" style="--c:${hue(k.course||'-')}">${esc(k.t)}</span>`).join('')}${l.length>show?`<span class="mm">+${l.length-show}<span> more</span></span>`:''}</button>`}
+ const sd=by[ymd(cal.s)]||[],n=daysTo(cal.s),name={'-1':'Yesterday',0:'Today',1:'Tomorrow'}[n],here=n===0&&cal.y===now.getFullYear()&&cal.m===now.getMonth();
+ m.innerHTML=`<div class="mc"><section class="cc" aria-label="Month"><div class="mh"><h2 aria-live="polite">${first.toLocaleDateString([],{month:'long',year:'numeric'})}</h2><button class="ghost" id="ctoday" onclick="pickDay(new Date())" ${here?'disabled':''}>Today</button><button class="ghost" aria-label="Previous month" onclick="mv(-1)">‹</button><button class="ghost" aria-label="Next month" onclick="mv(1)">›</button></div><div class="mg" onkeydown="calKey(event)">${g}</div></section>
+ <section class="cc" aria-label="Chosen day"><div class="dh"><h2>${long(cal.s)}</h2>${name?`<small class="m">${name}</small>`:''}</div>${sd.map(k=>`<div class="ag${k.st==='done'?' dn':''}">${ckb(k)}<div><span class="tt">${esc(k.t)}</span>${k.course?`<br>${chip(k.course)}`:''}</div><div class="at"><time datetime="${esc(k.due)}">${clock(k.due)}</time><span class="m${late(k)?' late':k.st==='todo'&&new Date(k.due)-now<864e5?' soon':''}">${k.st==='done'?'Done':rel(k.due)}</span></div></div>`).join('')||'<p class="m none">Nothing due on this day.</p>'}
+ <div class="add"><input id="ct" placeholder="Add a task for this day" aria-label="Task name" onkeydown="if(event.key==='Enter')calAdd()"><input id="ctm" type="time" value="17:00" aria-label="Due time"><select id="cne" aria-label="Minutes needed">${[15,30,45,60,90,120].map(n=>`<option ${n===30?'selected':''} value="${n}">${n} min</option>`).join('')}</select><button class="pri" onclick="calAdd()">Add task</button></div></section></div>`};
+function pick(y,mo,d){cal.s=new Date(y,mo,d);cal.y=cal.s.getFullYear();cal.m=cal.s.getMonth();const f=document.activeElement.classList.contains('mday');render();if(f)$('.mday.sel').focus()}
+const pickDay=d=>pick(d.getFullYear(),d.getMonth(),d.getDate());
+// Another month: today if it is this month, otherwise its first day. keep = the same day of the month, or the last one it has.
+function mv(n,keep){const f=new Date(cal.y,cal.m+n,1),now=new Date();if(keep)f.setDate(Math.min(cal.s.getDate(),new Date(f.getFullYear(),f.getMonth()+1,0).getDate()));else if(f.getFullYear()===now.getFullYear()&&f.getMonth()===now.getMonth())f.setDate(now.getDate());pickDay(f)}
+function calKey(e){const w=(cal.s.getDay()-WK+7)%7,n={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7,Home:-w,End:6-w}[e.key],p={PageUp:-1,PageDown:1}[e.key];if(n===undefined&&!p)return;e.preventDefault();p?mv(p,1):pickDay(dayOf(cal.s,n))}
+function calAdd(){const t=$('#ct').value.trim();if(!t){$('#ct').focus();return toast('Type a task name first')}const[h,mi]=($('#ctm').value||'17:00').split(':');add({t,due:new Date(cal.s.getFullYear(),cal.s.getMonth(),cal.s.getDate(),+h,+mi).toISOString(),est:+$('#cne').value});save();render();$('#ct').focus()}
 const chart=(L,Vs,fill)=>{const mx=Math.max(1,...Vs),w=320/L.length;return`<svg viewBox="0 0 320 150" class="ch"><line x1="0" x2="320" y1="110" y2="110" class="gl"/><line x1="0" x2="320" y1="20" y2="20" class="gl"/>${Vs.map((v,i)=>{const h=Math.max(90*v/mx,2);return`<rect x="${i*w+w*.2}" y="${110-h}" width="${w*.6}" height="${h}" rx="6" fill="${fill}" stroke="none"/><text x="${i*w+w/2}" y="${104-h}" text-anchor="middle" class="vl">${v||''}</text><text x="${i*w+w/2}" y="130" text-anchor="middle" class="al">${L[i]}</text>`}).join('')}</svg>`};
 const stack=(L,C)=>{const tot=C.map(c=>c.reduce((a,k)=>a+k.est,0)),mx=Math.max(1,...tot),w=320/L.length;return`<svg viewBox="0 0 320 150" class="ch"><line x1="0" x2="320" y1="110" y2="110" class="gl"/>${C.map((c,i)=>{let y=110;return[...c].sort((a,b)=>a.est-b.est).map(k=>{const h=90*k.est/mx;y-=h;return`<rect x="${i*w+w*.2}" y="${y}" width="${w*.6}" height="${h}" rx="4" fill="hsl(${hue(k.course||'-')} 65% 50%)" stroke="var(--paper)" stroke-width="1.5"/>`}).join('')+`<text x="${i*w+w/2}" y="${y-5}" text-anchor="middle" class="vl">${tot[i]||''}</text><text x="${i*w+w/2}" y="130" text-anchor="middle" class="al">${L[i]}</text>`}).join('')}</svg>`};
 V.stats=m=>{const dy=n=>{const x=new Date();x.setHours(0,0,0,0);x.setDate(x.getDate()+n);return x},wd=x=>x.toLocaleDateString([],{weekday:'short'}),P=[-6,-5,-4,-3,-2,-1,0].map(dy),F=[0,1,2,3,4,5,6].map(dy),
@@ -475,12 +496,18 @@ function bodyOf(p){let t='',h='';(function w(x){const d=x.body&&x.body.data;if(x
  return s.slice(0,2e5).replace(/\r/g,'').replace(/[ \t\u00a0\u3000]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{3,}/g,'\n\n').trim().slice(0,2e4)}
 const CV={created:/^\s*(?:新)?(?:作業已(?:創建|建立)|assignment created|new assignment)/i,changed:/^\s*(?:(?:作業)?(?:截止日期|到期日期?|日期)已(?:更改|變更|更新)|(?:assignment )?due date changed|assignment date changed)/i,remind:/^\s*(?:作業)?(?:即將到期|截止提醒|到期提醒)|^\s*(?:assignment )?(?:due date )?reminder/i,
  maybe:/作業|assignment|測驗|quiz|截止|到期|due/i,other:/成績|評分|評論|公告|討論|訊息|對話|graded|grade|announcement|comment|conversation|message/i};
-function parseDue(txt,ref){let m=txt.match(/(?:截止日期|到期日期|到期日|截止時間|截止|due(?: date)?)\s*[：:]?\s*(?:(\d{4})\s*[年\/.\-]\s*)?(\d{1,2})\s*[月\/.\-]\s*(\d{1,2})\s*日?(?:\s*(?:(凌晨|上午|早上|中午|下午|晚上|[AaPp][Mm])\s*)?(\d{1,2})\s*[:：]\s*(\d{2}))?/i),y,mo,d,hh,mi,per;
- if(m){y=m[1];mo=+m[2];d=+m[3];hh=m[5];mi=m[6];per=m[4]}
- else{const E='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');m=txt.match(/(?:due(?: date)?|deadline)[^A-Za-z0-9]{0,6}(?:on\s+)?([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?(?:\s+(?:at|@)\s+(\d{1,2})(?::(\d\d))?\s*([ap]m))?/i);if(!m)return null;
-  mo=E.indexOf(m[1].slice(0,3).toLowerCase())+1;if(!mo)return null;d=+m[2];y=m[3];hh=m[4];mi=m[5];per=m[6]}
- let h=hh===undefined?23:+hh,n=hh===undefined?59:+(mi||0);if(hh!==undefined){if(/下午|晚上|pm/i.test(per||'')&&h<12)h+=12;else if(/上午|早上|凌晨|am/i.test(per||'')&&h===12)h=0}
- const r=new Date(ref||Date.now());let yy=y?+y:r.getFullYear(),due=new Date(yy,mo-1,d,h,n);if(!y&&due<r-60*864e5)due=new Date(yy+1,mo-1,d,h,n);return isNaN(due)?null:due}
+// Reads the due date after words such as "due" or 截止日期. bare=1: the text may also start with the date itself. No clear date gives null, never a guess.
+function parseDue(txt,ref,bare){const R=new Date(ref||Date.now()),E='jan feb mar apr may jun jul aug sep oct nov dec'.split(' '),MON='(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?',
+ forms=[[/^(\d{4})\s*[年\/.\-]\s*(\d{1,2})\s*[月\/.\-]\s*(\d{1,2})\s*日?/,m=>[+m[1],+m[2],+m[3]]],[/^(\d{1,2})\s*月\s*(\d{1,2})\s*日?/,m=>[0,+m[1],+m[2]]],
+  [/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{4}|\d{2}))?(?!\d)/,m=>{const y=m[3]?+m[3]+(m[3].length===2?2000:0):0;return+m[1]>12?[y,+m[2],+m[1]]:[y,+m[1],+m[2]]}],
+  [RegExp('^'+MON+'\\s+(\\d{1,2})(?:st|nd|rd|th)?(?!\\d)(?:,?\\s+(\\d{4}))?','i'),m=>[+m[3]||0,E.indexOf(m[1].toLowerCase())+1,+m[2]]],[RegExp('^(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?'+MON+'(?:,?\\s+(\\d{4}))?','i'),m=>[+m[3]||0,E.indexOf(m[2].toLowerCase())+1,+m[1]]]];
+ const time=t=>{const m=t.match(/^[\s,，T]*(?:[（(][^（()）]{1,8}[)）]\s*)?(?:at|by|@)?\s*(凌晨|上午|早上|中午|下午|晚上)?\s*(\d{1,2})(?:\s*[:：]\s*(\d{2}))?\s*([ap]\.?m\b)?/i);if(!m||!(m[1]||m[3]||m[4]))return[23,59];let h=+m[2];const n=+(m[3]||0),w=m[1]||'',a=(m[4]||'')[0]||'';if(h>23||n>59)return[23,59];
+  if(/下午/.test(w)||/p/i.test(a)){if(h<12)h+=12}else if(w==='晚上'){if(h<12)h+=12;else if(h===12)h=24}else if(w==='中午'){if(h<11)h+=12}else if((w||a)&&h===12)h=0;return[h,n]};
+ const read=t=>{t=t.replace(/^[\s:：\-–]*(?:(?:on|by)\s+)?(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+)?/i,'');for(const[re,get]of forms){const m=t.match(re);if(!m)continue;const[y,mo,d]=get(m),[h,n]=time(t.slice(m[0].length));
+   // no year: the one that puts it between two months ago and ten months ahead of the email
+   for(const yy of y?[y]:[0,1,-1].map(k=>R.getFullYear()+k)){const x=new Date(yy,mo-1,d),gap=(x-R)/864e5;if(x.getMonth()===mo-1&&x.getDate()===d&&(y||gap>-60&&gap<=305))return new Date(yy,mo-1,d,h,n)}return null}return null};
+ if(bare){const d=read(txt);if(d)return d}
+ for(const m of txt.matchAll(/截止日期|到期日期|到期日|截止時間|截止|\bdue(?: date)?\b|\bdeadline\b/gi)){const d=read(txt.slice(m.index+m[0].length,m.index+m[0].length+90));if(d)return d}return null}
 function parseCanvas(sub,from,body,ref){const s=sub.replace(/^\s*(?:re|fwd?)\s*:\s*/i,'').trim(),bodyNew=/創建了新作業|建立了新作業|created a new assignment/i.test(body);
  const type=CV.created.test(s)||bodyNew?'created':CV.changed.test(s)?'changed':CV.remind.test(s)?'remind':null;if(!type)return null;
  const cm=body.match(/課程[『「“"]([^』」”"]+)[』」”"]/)||body.match(/course\s*['"‘“]([^'"’”]+)['"’”]/i);let course=cm?cm[1].trim():'';
@@ -488,7 +515,7 @@ function parseCanvas(sub,from,body,ref){const s=sub.replace(/^\s*(?:re|fwd?)\s*:
  let t='';const bm=body.match(/(?:創建了新作業|建立了新作業)[，,：:]?\s*\n+\s*([^\n]+)/)||body.match(/created a new assignment[^\n]*\n+\s*([^\n]+)/i);if(bm)t=bm[1].trim();
  if(!t||/^(?:截止日期|到期|due)/i.test(t)){let r=s.replace(/^[^\-–—:：]*[\-–—:：]\s*/,'');if(course&&r.endsWith(course))r=r.slice(0,-course.length).replace(/[，,]\s*$/,'');else if(course&&r.startsWith(course)&&/^[,，]/.test(r.slice(course.length)))r=r.slice(course.length).replace(/^[,，]\s*/,'');else{const i=Math.max(r.lastIndexOf('，'),r.lastIndexOf(', '));if(i>0)r=r.slice(0,i)}t=r.trim()}
  if(!t)return null;const tail=type==='changed'?(body.split(/更改為|變更為|更新為|改為|changed to|updated to/i)[1]||body):body;
- return{type,title:t,course,due:parseDue(tail,ref)||(tail!==body?parseDue(body,ref):null),key:'m'+(course+'|'+t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')}}
+ return{type,title:t,course,due:parseDue(tail,ref,tail!==body)||(tail!==body?parseDue(body,ref):null),key:'m'+(course+'|'+t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')}}
 let GCFG={};fetch('google-config.json').then(r=>r.ok?r.json():{}).then(j=>{GCFG=j||{};if(tab==='link'||tab==='home')render()}).catch(()=>{});
 const webId=()=>S.cfg.gid||GCFG.webClientId||'';
 const gmReady=()=>window.dsNative?!!S.cfg.gmOk:!!webId();
@@ -504,10 +531,11 @@ const faked=(m,hd)=>/\bdmarc=fail\b/i.test(hd(m,'authentication-results'));
 // Does up to n jobs at a time and keeps the order of the results.
 async function pool(list,n,job){const out=[];let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<list.length){const k=i++;out[k]=await job(list[k])}}));return out}
 // The first check of an account reads 90 days. Later ones only read what came in since the last check, with two days to spare. all=1 starts over.
+const MAILV='2|'; // raise it when emails are read differently: the next check then goes through the 90 days again
 async function syncGmail(q,all){if(syncGmail.busy)return;syncGmail.busy=1;if(!q)toast('Checking Gmail...');
  try{const tok=await gmailToken(),H={headers:{Authorization:'Bearer '+tok}},G='https://gmail.googleapis.com/gmail/v1/users/me/messages',api=async(u,again)=>{const r=await fetch(u,H);if(r.status===429&&!again){await new Promise(x=>setTimeout(x,1500));return api(u,1)}const j=await r.json();if(j.error)throw Error(j.error.message||'Gmail error');return j};
   if(!window.dsNative&&!S.cfg.gmEmail){try{S.cfg.gmEmail=(await api('https://gmail.googleapis.com/gmail/v1/users/me/profile')).emailAddress||''}catch(e){}}
-  const since=!all&&S.cfg.gmEmail&&S.cfg.gmFor===S.cfg.gmEmail&&S.cfg.gmAt>Date.now()-88*864e5?'after:'+Math.floor(S.cfg.gmAt/1000-2*86400):'newer_than:90d';
+  const since=!all&&S.cfg.gmEmail&&S.cfg.gmFor===MAILV+S.cfg.gmEmail&&S.cfg.gmAt>Date.now()-88*864e5?'after:'+Math.floor(S.cfg.gmAt/1000-2*86400):'newer_than:90d';
   const l=await api(G+'?maxResults=100&q='+encodeURIComponent('from:instructure.com '+since)),hd=(m,k)=>((m.payload&&m.payload.headers||[]).find(h=>h.name.toLowerCase()===k)||{}).value||'';
   const meta=await pool(l.messages||[],8,m=>api(`${G}/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`));
   const cand=meta.filter(m=>{const s=hd(m,'subject');return fromCanvas(hd(m,'from'))&&CV.maybe.test(s)&&(!CV.other.test(s)||CV.created.test(s)||CV.changed.test(s)||CV.remind.test(s))}).sort((a,b)=>a.internalDate-b.internalDate);
@@ -515,7 +543,7 @@ async function syncGmail(q,all){if(syncGmail.busy)return;syncGmail.busy=1;if(!q)
   for(const m of await pool(cand,8,c=>api(`${G}/${c.id}?format=full`))){const p=parseCanvas(hd(m,'subject'),hd(m,'from'),bodyOf(m.payload),+m.internalDate);if(!p){skipped++;continue}
    if(gone.includes(p.key))continue;const ex=S.tasks.find(x=>x.key===p.key),due=p.due?p.due.toISOString():null;
    if(ex){if(due&&ex.st!=='done'&&ex.due!==due&&faked(m,hd))v++;else if(due&&ex.st!=='done'&&ex.due!==due){ex.due=due;ex.nf=0;u++}}else n+=add({key:p.key,t:p.title,course:p.course,due,st:'inbox',src:'Canvas email',sub:hd(m,'subject'),em:+m.internalDate})}
-  S.cfg.gmAt=Date.now();S.cfg.gmFor=S.cfg.gmEmail;save();if(!q||n||u)toast(`Canvas assignments from Gmail: ${n} waiting for your OK${u?`, ${u} due date${u>1?'s':''} updated`:''}${!n&&!u&&!v?'. Nothing new.':'.'}${v?` ${v} due date change${v>1?'s':''} could not be verified. Check Canvas.`:''}`);render()}
+  S.cfg.gmAt=Date.now();S.cfg.gmFor=MAILV+S.cfg.gmEmail;save();if(!q||n||u)toast(`Canvas assignments from Gmail: ${n} waiting for your OK${u?`, ${u} due date${u>1?'s':''} updated`:''}${!n&&!u&&!v?'. Nothing new.':'.'}${v?` ${v} due date change${v>1?'s':''} could not be verified. Check Canvas.`:''}`);render()}
  catch(e){const t=nerr(e);if(!q)toast(/invalid_grant/.test(t)?'Gmail access expired. Tap Connect Google again.':'Gmail: '+t)}finally{syncGmail.busy=0}}
 async function connectGoogle(){if(!window.dsNative)return syncGmail(0,1);toast('Your browser will open. Approve read-only Gmail access, then come back.');
  try{const r=await dsNative.gmailConnect();S.cfg.gmOk=1;S.cfg.gmKeys=1;S.cfg.gmAdv=0;S.cfg.gmEmail=r.email||'';save();toast('Google connected');render();syncGmail()}catch(e){toast('Could not connect: '+nerr(e))}}
@@ -548,7 +576,10 @@ setInterval(autoSync,9e5);
 async function askN(){if(!('Notification' in window))return toast('Add to Home Screen first, then open from there');toast((await Notification.requestPermission())==='granted'?'Reminders on':'Reminders blocked')}
 async function ping(title,body){if(!('Notification' in window)||Notification.permission!=='granted')return toast(title);
  try{new Notification(title,{body,icon:'icon-192.png'})}catch(e){toast(title)}}
-function tick(){if(!DSLOCK.ready())return;const n=Date.now();let ch=0;S.tasks.forEach(k=>{if(k.st!=='todo'||k.nf||!k.due)return;
- if(n>=startBy(k)){k.nf=1;ch=1;ping((n>new Date(k.due)?'Overdue: ':'Start now: ')+k.t,`${k.est} min needed, due ${fmt(k.due)}`)}});if(ch)save();if(ch||tab==='home'&&!document.activeElement.closest('.add,.gr'))render()}
+// When a new day starts, Home and the calendar move on with it, unless you had chosen another day.
+let today=new Date().toDateString(),stale=0;
+function newDay(){const t=dayOf(Date.now()),was=today;today=t.toDateString();if(was===today)return;stale=1;if(hd.toDateString()===was)hd=t;if(cal.s.toDateString()===was)cal={y:t.getFullYear(),m:t.getMonth(),s:t}}
+function tick(){newDay();if(!DSLOCK.ready())return;const n=Date.now();let ch=0;S.tasks.forEach(k=>{if(k.st!=='todo'||k.nf||!k.due)return;
+ if(n>=startBy(k)){k.nf=1;ch=1;ping((n>new Date(k.due)?'Overdue: ':'Start now: ')+k.t,`${k.est} min needed, due ${fmt(k.due)}`)}});if(ch){save();stale=1}if((stale||tab==='home'||tab==='cal')&&!document.activeElement.closest('.add,.gr,.mg')){stale=0;render()}}
 setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSync()});document.addEventListener('visibilitychange',tick);render();if(DSLOCK.ready())onReady();
 </script></body></html>
