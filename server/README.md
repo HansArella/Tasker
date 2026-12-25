@@ -31,7 +31,7 @@ An account keeps its 10 newest sessions. A saved task list can hold 1,000,000 ch
 - `POST /api/logout`
 - `GET /api/me`
 - `POST /api/password` `{ current, password }` changes your own password and ends your other sessions
-- `GET /api/state` → `{ data }` · `PUT /api/state` `{ data }`
+- `GET /api/state` → `{ data, user }` · `PUT /api/state` `{ data }`
 - `GET /api/admin/users` → list with done/overdue counts
 - `GET /api/admin/user/:id/state` → read-only view-as (students, or yourself; `403` for other admins)
 - `POST /api/admin/user/:id/reset` `{ newPassword }`. The password is temporary: login and `/api/me` return `mustChange: true`, and everything except changing the password and signing out answers `403` until the user picks their own

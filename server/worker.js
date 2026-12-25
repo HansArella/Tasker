@@ -174,7 +174,7 @@ export default {
         const now = Date.now();
         await env.DB.prepare('UPDATE users SET last_active=? WHERE id=?').bind(now, me.id).run();
         const s = await env.DB.prepare('SELECT data FROM state WHERE user_id=?').bind(me.id).first();
-        return j({ data: s ? s.data : '{}' });
+        return j({ data: s ? s.data : '{}', user: { id: me.id, name: me.name, role: me.role } }); // who it is comes along, so opening the page takes one request
       }
       if (p === '/api/state' && req.method === 'PUT') {
         const b = await req.json().catch(() => ({}));

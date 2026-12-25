@@ -34,7 +34,6 @@ const cases={
   ok(s.puts===0,t('nothing is saved over the server'));s.down=false;await p.click('#again');await p.click('#cp.on #sk');await inApp(p);ok(await p.evaluate(()=>S.tasks.length)===2,t('Try again brings the tasks'))},
  'load fails on reload':async(p,t)=>{await signIn(p,'ReloadFail');await p.click('#cp.on #sk');await inApp(p);const s=await failGets(p,'/api/state');await p.reload();await p.waitForSelector('#again');await p.waitForTimeout(900);ok(s.puts===0&&await tok(p),t('stays signed in, saves nothing'));
   s.down=false;await p.click('#again');await inApp(p);ok(await p.evaluate(()=>S.tasks.length)===2,t('Try again works'));
-  const m=await failGets(p,'/api/me');await p.reload();await p.waitForSelector('#again');ok(!!await tok(p),t('no connection does not sign you out'));m.down=false;await p.click('#again');await inApp(p);
   await p.evaluate(()=>{localStorage.ds_tok='expired'});await p.reload();await p.waitForSelector('#nm');ok(!await tok(p),t('an expired sign-in goes to the login page'))}};
 const stu=await account('ViewMe',['Student work']),adm=await account('OtherAdmin',['Private'],TEST_CODE),adm2=await account('GoogleAdmin',null,TEST_CODE);await account('LoadFail',['a','b']);await account('ReloadFail',['a','b']);
 ok((await call('GET','/api/admin/user/'+stu.user.id+'/state',adm2.token)).status===200,'server: admin can view a student');

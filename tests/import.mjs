@@ -32,7 +32,7 @@ const cases={
   await p.fill('#opw',OLDPW);await p.press('#opw','Enter');await p.waitForSelector('#odel');ok((await server(p)).tasks.length===3,t('right password imports'));
   await p.click('#okeep');await intoApp(p);await same(p,t('keep leaves the old copy'));await p.evaluate(()=>go('link'));ok(await p.isVisible('#olddel'),t('Accounts offers delete later'));
   await p.evaluate(()=>DSLOCK.lock());await p.waitForSelector('#nm');await signIn(p,'OtherPw','new-secret');ok(await shown(p,'#cp')&&!await p.$('#op.on'),t('not asked again'))},
- 'not now':async(p,t)=>{await signUp(p,'Later','new-secret');await shown(p,'#op');await p.click('#onot');await intoApp(p);await same(p,t('nothing deleted'));ok((await server(p)).tasks.length===0,t('nothing imported'));
+ 'not now':async(p,t)=>{await signUp(p,'Later','new-secret');await shown(p,'#op');await p.click('#onot');await intoApp(p);await same(p,t('nothing deleted'));ok(!((await server(p)).tasks||[]).length,t('nothing imported'));
   await p.evaluate(past=>{add({t:'quiz',course:'mat',due:past,key:'mmatquiz'});add({t:'My own'});save();go('link')},past);
   await p.fill('#oldpw','nope-nope');await p.click('#oldgo');await p.waitForFunction(()=>/not the old password/i.test(document.getElementById('toast').textContent));
   await p.fill('#oldpw',OLDPW);await p.click('#oldgo');await p.waitForSelector('#olddel');const s=await server(p);ok(s.tasks.length===4&&s.tasks.filter(k=>k.key==='mmatquiz').length===1&&s.tasks.some(k=>k.t==='My own'),t('Accounts import merges and skips duplicates'));

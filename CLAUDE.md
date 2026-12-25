@@ -12,6 +12,8 @@ Task planner that turns Canvas assignment emails into tasks. Live site: https://
 ## Test
 `node tests/admin.mjs` checks that admins get the whole app plus the dashboard, the Google connect flow with a stand-in Google, and failed loads. `node tests/security.mjs` checks hostile input, sign-up limits, sessions and password changes on the server (no browser needed). `node tests/client.mjs` checks the page: hostile saved tasks, faked Canvas emails and the password screens.
 
+`node tests/requests.mjs` counts the requests the page makes: none on the login page, one to open the app, and saves only after a change.
+
 The test files use different ports, so they can run at the same time.
 
 `node tests/import.mjs` checks the import of tasks saved by the old offline version. It creates its data with the real old page from commit `9eb7bbd`, so it needs full git history.
@@ -21,6 +23,7 @@ The test files use different ports, so they can run at the same time.
 `node tests/e2e.mjs` (Node 22+, `npm i -g playwright`, then `npx playwright install chromium`). It runs the real Worker code on in-memory SQLite and drives the real page. Also check the UI at 1440px and 390px.
 
 ## Rules
+- Ask the server only when needed. Saves go through `pushState`, which skips unchanged data. Do not add polling.
 - Tasks loaded from anywhere go through `tidy` before they reach the page, because the templates put ids and minutes straight into HTML. Escape text with `esc`.
 - Canvas emails only count when the real sender address is at instructure.com (`fromCanvas`).
 - This repo is public. Never commit passwords, the admin code, their hashes, or `google-desktop.json`.

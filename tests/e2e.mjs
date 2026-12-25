@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 const require=createRequire(import.meta.url);
 const { chromium } = require(execSync('npm root -g').toString().trim()+'/playwright');
-import { TEST_ADMIN, TEST_PW, TEST_CODE } from './server.mjs';
+import { TEST_ADMIN, TEST_PW } from './server.mjs';
 const base='http://127.0.0.1:8099/';
 let pass=0,fail=0; const ok=(c,m)=>{(c?pass++:fail++);console.log((c?'ok  ':'FAIL')+' '+m)};
 const block=async p=>{await p.route(/accounts\.google\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|gmail\.googleapis/,r=>r.abort())};
@@ -47,19 +47,11 @@ let eidReset=false;
 // ---- 3. old vs new student password after reset ----
 {const r1=await fetch('http://127.0.0.1:8777/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Student1',password:'secret1'})});ok(r1.status===401,'old student password rejected after reset');
  const r2=await fetch('http://127.0.0.1:8777/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Student1',password:'newpass9'})});ok(r2.status===200,'new student password works after reset');}
-// ---- 4. create-admin via gate code in UI ----
-{const {c,p}=await fresh();await p.goto(base);await p.waitForSelector('#ds-lock #nm');
- await p.waitForTimeout(500); // allow /api/public to reveal admin toggle
- ok(await p.$('#adtog')&&!(await p.$eval('#adtog',e=>e.hidden)),'“Create an admin account” offered when open');
- await p.click('#adtog');await p.fill('#nm','Teacher2');await p.fill('#p1','secret1');await p.fill('#p2','secret1');await p.fill('#acode',TEST_CODE);await p.click('#go');await p.click('#cp.on #sk');await p.click('#adbtn');
- await p.waitForSelector('#adm',{timeout:9000}).then(()=>ok(true,'correct admin code -> admin dashboard')).catch(()=>ok(false,'admin code create'));
+// ---- 4. admins cannot be created from the page ----
+{const {c,p}=await fresh();await p.goto(base);await p.waitForSelector('#ds-lock #nm');await p.waitForTimeout(500);
+ ok(!(await p.$('#acode'))&&!/admin account/i.test(await p.textContent('#panel')),'no way to create an admin on the login page');
  await c.close();}
-// ---- 5. wrong admin code ----
-{const {c,p}=await fresh();await p.goto(base);await p.waitForSelector('#ds-lock #nm');await p.waitForTimeout(400);
- await p.click('#adtog');await p.fill('#nm','Teacher3');await p.fill('#p1','secret1');await p.fill('#p2','secret1');await p.fill('#acode','NOPE');await p.click('#go');
- await p.waitForFunction(()=>/admin code/i.test(document.getElementById('er')?.textContent||''),{timeout:6000}).then(()=>ok(true,'wrong admin code shows error, stays on login')).catch(()=>ok(false,'wrong code error'));
- await c.close();}
-// ---- 6. too many wrong passwords ----
+// ---- 5. too many wrong passwords ----
 {const {c,p}=await fresh();await p.goto(base);await p.waitForSelector('#ds-lock #nm');await p.click('#mode');
  await p.fill('#nm','Student1');
  for(let i=0;i<6;i++){await p.fill('#p1','wrong-pw-'+i);await p.click('#go');await p.waitForFunction(()=>!document.getElementById('go').disabled&&document.getElementById('er').textContent,{timeout:6000})}
