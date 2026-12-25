@@ -9,5 +9,7 @@ CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NU
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE TABLE IF NOT EXISTS config (k TEXT PRIMARY KEY, v TEXT NOT NULL);
 -- config rows: pw_iter, admin_open ('1'/'0'), gate_salt, gate_hash (PBKDF2 of the admin code)
--- wrong tries on sign-in and the admin code. k holds only keyed hashes, n = tries, until = when the row stops counting
+-- wrong tries on sign-in and the admin code, and new accounts. k holds only keyed hashes, n = tries, until = when the row stops counting
 CREATE TABLE IF NOT EXISTS limits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL);
+-- accounts whose password was set by an admin: they have to choose their own at the next sign-in
+CREATE TABLE IF NOT EXISTS temp_passwords (user_id TEXT PRIMARY KEY);

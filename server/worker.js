@@ -23,15 +23,31 @@ async function auth(env, req) {
   const m = h.match(/^Bearer\s+(.+)$/i); if (!m) return null;
   const s = await env.DB.prepare('SELECT user_id,expires_at FROM sessions WHERE token=?').bind(m[1]).first();
   if (!s || s.expires_at < Date.now()) return null;
-  return await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(s.user_id).first();
+  return await env.DB.prepare('SELECT u.*, t.user_id IS NOT NULL AS temp FROM users u LEFT JOIN temp_passwords t ON t.user_id=u.id WHERE u.id=?').bind(s.user_id).first();
 }
-function counts(dataStr) {
-  let tasks = []; try { const d = JSON.parse(dataStr || '{}'); tasks = Array.isArray(d.tasks) ? d.tasks : []; } catch (e) {}
-  const now = Date.now(); let total = 0, done = 0, overdue = 0;
-  for (const t of tasks) { if (!t || t.st === 'inbox') continue; total++; if (t.st === 'done') done++; else if (t.due && Date.parse(t.due) < now) overdue++; }
-  return { total, done, overdue };
+const text = v => typeof v === 'string' ? v : '';
+async function newHash(env, pw) {
+  const iter = parseInt(await cfg(env, 'pw_iter') || '100000', 10), salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  return { iter, salt, hash: await pbkdf2(pw, salt, iter) };
 }
-// ---- limits on wrong tries. Keys hold keyed hashes only, never a name or an address. ----
+// Only opens a session while the password that was checked is still the current one, so a reset in between wins.
+async function openSession(env, id, hash) {
+  const now = Date.now();
+  const s = await env.DB.prepare('INSERT INTO sessions(token,user_id,created_at,expires_at) SELECT ?,id,?,? FROM users WHERE id=? AND pw_hash=? RETURNING token').bind(rid(32), now, now + 60 * 864e5, id, hash).first();
+  if (!s) return null;
+  await env.DB.prepare('DELETE FROM sessions WHERE user_id=?1 AND token NOT IN (SELECT token FROM sessions WHERE user_id=?1 ORDER BY created_at DESC, rowid DESC LIMIT ?2)').bind(id, MAX_SESSIONS).run();
+  return s.token;
+}
+const MAX_SESSIONS = 10, MAX_STATE = 1000000;
+// Task counts are worked out inside the database: one odd or huge list cannot break or slow the page for everyone.
+// CASE keeps SQLite from reading JSON that is not there. ?1 is now, as a Julian day.
+const LIST_USERS = `SELECT id,name,email,role,created_at,last_active,
+  CASE WHEN list IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM json_each(list) WHERE CASE WHEN type='object' THEN json_extract(value,'$.st') IS NOT 'inbox' END) END AS total,
+  CASE WHEN list IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM json_each(list) WHERE CASE WHEN type='object' THEN json_extract(value,'$.st') IS 'done' END) END AS done,
+  CASE WHEN list IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM json_each(list) WHERE CASE WHEN type='object' AND json_type(value,'$.due')='text' THEN coalesce(json_extract(value,'$.st'),'') NOT IN ('inbox','done') AND julianday(json_extract(value,'$.due'))<?1 END) END AS overdue
+  FROM (SELECT u.*, CASE WHEN json_valid(s.data) THEN CASE WHEN json_type(s.data,'$.tasks')='array' THEN json_extract(s.data,'$.tasks') END END AS list
+    FROM users u LEFT JOIN state s ON s.user_id=u.id) ORDER BY created_at`;
+// ---- limits on wrong tries and new accounts. Keys hold keyed hashes only, never a name or an address. ----
 const MIN = 60e3, HOUR = 60 * MIN;
 let limitKey = null;
 async function hid(env, s) {
@@ -52,23 +68,31 @@ const nameKey = async (env, name_lc) => 'name:' + await hid(env, 'name|' + name_
 const pairKey = async (env, name_lc) => 'pair:' + await hid(env, 'name|' + name_lc) + ':';
 const refund = (env, rules) => Promise.all(rules.map(r => env.DB.prepare('UPDATE limits SET n=n-1 WHERE k=? AND n>0').bind(r.k).run()));
 // Counts the try before the password is checked, so guesses sent together cannot slip through. Call refund() if it was right.
-async function take(env, rules) {
+async function take(env, rules) { // a rule's msg replaces the usual text
   const now = Date.now();
   for (let i = 0; i < rules.length; i++) {
-    const { k, max, ms } = rules[i];
+    const { k, max, ms, msg } = rules[i];
     const row = await env.DB.prepare('INSERT INTO limits(k,n,until) VALUES(?1,1,?2) ON CONFLICT(k) DO UPDATE SET n=CASE WHEN until<=?3 THEN 1 ELSE n+1 END, until=CASE WHEN until<=?3 OR n+1=?4 THEN ?2 ELSE until END RETURNING n,until').bind(k, now + ms, now, max).first();
-    if (row.n > max) { await refund(env, rules.slice(0, i)); return tooMany(row.until - now); }
+    if (row.n > max) { await refund(env, rules.slice(0, i)); return tooMany(row.until - now, msg); }
   }
   return null;
 }
-function tooMany(ms) {
+function tooMany(ms, msg) {
   const m = Math.max(1, Math.ceil(ms / MIN)), h = Math.ceil(m / 60), t = m > 90 ? h + ' hours' : m + (m === 1 ? ' minute' : ' minutes');
-  const r = err(429, 'Too many wrong tries. Try again in ' + t + '.');
+  const r = err(429, (msg || 'Too many wrong tries.') + ' Try again in ' + t + '.');
   r.headers.set('Retry-After', String(Math.max(1, Math.ceil(ms / 1000))));
   return r;
 }
+const pwRules = async (env, req, name_lc) => {
+  const net = await hid(env, 'net|' + network(req));
+  return [{ k: await pairKey(env, name_lc) + net, max: 5, ms: 15 * MIN }, { k: 'net:' + net, max: 50, ms: 15 * MIN }, { k: await nameKey(env, name_lc), max: 30, ms: HOUR }];
+};
+const clearPair = (env, rules) => env.DB.prepare('DELETE FROM limits WHERE k=?').bind(rules[0].k).run();
 export default {
-  async scheduled(event, env) { await env.DB.prepare('DELETE FROM limits WHERE until<=?').bind(Date.now()).run(); },
+  async scheduled(event, env) {
+    await env.DB.prepare('DELETE FROM limits WHERE until<=?').bind(Date.now()).run();
+    await env.DB.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(Date.now()).run();
+  },
   async fetch(req, env) {
     const url = new URL(req.url);
     const p = url.pathname.replace(/\/+$/, '') || '/';
@@ -78,9 +102,12 @@ export default {
       if (p === '/api/public' && req.method === 'GET') { const open = await cfg(env, 'admin_open'); return j({ adminOpen: open === '1' }); }
       if (p === '/api/signup' && req.method === 'POST') {
         const b = await req.json().catch(() => ({}));
-        const name = (b.name || '').trim(), pw = b.password || '';
+        const name = text(b.name).trim(), pw = text(b.password), email = text(b.email).trim();
         if (!name) return err(400, 'Choose a name.');
+        if (name.length > 60) return err(400, 'Use a name of at most 60 characters.');
         if (pw.length < 6) return err(400, 'Use at least 6 characters.');
+        if (pw.length > 200) return err(400, 'Use at most 200 characters.');
+        if (email.length > 254) return err(400, 'That email address is too long.');
         const name_lc = name.toLowerCase();
         if (await env.DB.prepare('SELECT id FROM users WHERE name_lc=?').bind(name_lc).first()) return err(409, 'That name is taken.');
         let role = 'student';
@@ -89,35 +116,34 @@ export default {
           const gs = await cfg(env, 'gate_salt'), gh = await cfg(env, 'gate_hash');
           const rules = [{ k: 'code:' + await hid(env, 'net|' + network(req)), max: 5, ms: HOUR }, { k: 'code:all', max: 20, ms: 24 * HOUR }];
           const stop = await take(env, rules); if (stop) return stop;
-          if (!safeEq(await pbkdf2(b.adminCode, gs, 100000), gh)) return err(403, 'Wrong admin code.');
+          if (!safeEq(await pbkdf2(text(b.adminCode), gs, 100000), gh)) return err(403, 'Wrong admin code.');
           await refund(env, rules);
           role = 'admin';
         }
-        const iter = parseInt(await cfg(env, 'pw_iter') || '100000', 10);
-        const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
-        const hash = await pbkdf2(pw, salt, iter);
+        const full = await take(env, [
+          { k: 'signup:' + await hid(env, 'net|' + network(req)), max: 40, ms: HOUR, msg: 'Too many new accounts from this network.' },
+          { k: 'signup:all', max: 200, ms: 24 * HOUR, msg: 'Too many new accounts today.' }]);
+        if (full) return full;
+        const { iter, salt, hash } = await newHash(env, pw);
         const id = rid(9, 'u_'), now = Date.now();
-        await env.DB.prepare('INSERT INTO users(id,name,name_lc,email,role,pw_hash,pw_salt,pw_iter,created_at,last_active) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(id, name, name_lc, b.email || null, role, hash, salt, iter, now, now).run();
+        await env.DB.prepare('INSERT INTO users(id,name,name_lc,email,role,pw_hash,pw_salt,pw_iter,created_at,last_active) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(id, name, name_lc, email || null, role, hash, salt, iter, now, now).run();
         await env.DB.prepare('INSERT INTO state(user_id,data,updated_at) VALUES(?,?,?)').bind(id, '{}', now).run();
-        const tk = rid(32);
-        await env.DB.prepare('INSERT INTO sessions(token,user_id,created_at,expires_at) VALUES(?,?,?,?)').bind(tk, id, now, now + 60 * 864e5).run();
-        return j({ token: tk, user: { id, name, role } });
+        return j({ token: await openSession(env, id, hash), user: { id, name, role } });
       }
       if (p === '/api/login' && req.method === 'POST') {
         const b = await req.json().catch(() => ({}));
-        const name = (b.name || '').trim(), pw = b.password || '';
-        const name_lc = name.toLowerCase(), net = await hid(env, 'net|' + network(req));
-        const rules = [{ k: await pairKey(env, name_lc) + net, max: 5, ms: 15 * MIN }, { k: 'net:' + net, max: 50, ms: 15 * MIN }, { k: await nameKey(env, name_lc), max: 30, ms: HOUR }];
+        const name_lc = text(b.name).trim().toLowerCase(), pw = text(b.password);
+        const rules = await pwRules(env, req, name_lc);
         const stop = await take(env, rules); if (stop) return stop;
         const u = await env.DB.prepare('SELECT * FROM users WHERE name_lc=?').bind(name_lc).first();
         if (!u) return err(401, 'Wrong name or password.');
         if (!safeEq(await pbkdf2(pw, u.pw_salt, u.pw_iter), u.pw_hash)) return err(401, 'Wrong name or password.');
-        await refund(env, rules);
-        await env.DB.prepare('DELETE FROM limits WHERE k=?').bind(rules[0].k).run();
-        const now = Date.now(), tk = rid(32);
-        await env.DB.prepare('INSERT INTO sessions(token,user_id,created_at,expires_at) VALUES(?,?,?,?)').bind(tk, u.id, now, now + 60 * 864e5).run();
-        await env.DB.prepare('UPDATE users SET last_active=? WHERE id=?').bind(now, u.id).run();
-        return j({ token: tk, user: { id: u.id, name: u.name, role: u.role } });
+        const tk = await openSession(env, u.id, u.pw_hash);
+        if (!tk) return err(401, 'Wrong name or password.');
+        await refund(env, rules); await clearPair(env, rules);
+        await env.DB.prepare('UPDATE users SET last_active=? WHERE id=?').bind(Date.now(), u.id).run();
+        const temp = await env.DB.prepare('SELECT 1 AS y FROM temp_passwords WHERE user_id=?').bind(u.id).first();
+        return j({ token: tk, mustChange: !!temp, user: { id: u.id, name: u.name, role: u.role } });
       }
       const me = await auth(env, req);
       if (!me) return err(401, 'Please sign in again.');
@@ -126,7 +152,24 @@ export default {
         await env.DB.prepare('DELETE FROM sessions WHERE token=?').bind(t).run();
         return j({ ok: true });
       }
-      if (p === '/api/me' && req.method === 'GET') return j({ user: { id: me.id, name: me.name, role: me.role, email: me.email } });
+      if (p === '/api/me' && req.method === 'GET') return j({ mustChange: !!me.temp, user: { id: me.id, name: me.name, role: me.role, email: me.email } });
+      if (p === '/api/password' && req.method === 'POST') {
+        const b = await req.json().catch(() => ({})), cur = text(b.current), pw = text(b.password);
+        if (pw.length < 6) return err(400, 'Use at least 6 characters.');
+        if (pw.length > 200) return err(400, 'Use at most 200 characters.');
+        const rules = await pwRules(env, req, me.name_lc);
+        const stop = await take(env, rules); if (stop) return stop;
+        if (!safeEq(await pbkdf2(cur, me.pw_salt, me.pw_iter), me.pw_hash)) return err(403, 'That is not your current password.');
+        await refund(env, rules); await clearPair(env, rules);
+        if (pw === cur) return err(400, 'Choose a password that is different from the current one.');
+        const n = await newHash(env, pw);
+        const set = await env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=?, pw_iter=? WHERE id=? AND pw_hash=? RETURNING id').bind(n.hash, n.salt, n.iter, me.id, me.pw_hash).first();
+        if (!set) return err(409, 'Your password was just changed somewhere else. Sign in again.');
+        await env.DB.prepare('DELETE FROM temp_passwords WHERE user_id=?').bind(me.id).run();
+        await env.DB.prepare('DELETE FROM sessions WHERE user_id=? AND token<>?').bind(me.id, req.headers.get('Authorization').replace(/^Bearer\s+/i, '')).run();
+        return j({ ok: true });
+      }
+      if (me.temp) return err(403, 'Choose your own password first. Reload the page and sign in.');
       if (p === '/api/state' && req.method === 'GET') {
         const now = Date.now();
         await env.DB.prepare('UPDATE users SET last_active=? WHERE id=?').bind(now, me.id).run();
@@ -136,7 +179,7 @@ export default {
       if (p === '/api/state' && req.method === 'PUT') {
         const b = await req.json().catch(() => ({}));
         const data = typeof b.data === 'string' ? b.data : JSON.stringify(b.data || {});
-        if (data.length > 2000000) return err(413, 'Too much data.');
+        if (data.length > MAX_STATE) return err(413, 'Too much data.');
         const now = Date.now();
         await env.DB.prepare('INSERT INTO state(user_id,data,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at').bind(me.id, data, now).run();
         await env.DB.prepare('UPDATE users SET last_active=? WHERE id=?').bind(now, me.id).run();
@@ -145,8 +188,8 @@ export default {
       if (p.indexOf('/api/admin/') === 0) {
         if (me.role !== 'admin') return err(403, 'Admins only.');
         if (p === '/api/admin/users' && req.method === 'GET') {
-          const rs = await env.DB.prepare('SELECT u.id,u.name,u.email,u.role,u.created_at,u.last_active,s.data FROM users u LEFT JOIN state s ON s.user_id=u.id ORDER BY u.created_at').all();
-          return j({ users: (rs.results || []).map(r => ({ id: r.id, name: r.name, email: r.email, role: r.role, created_at: r.created_at, last_active: r.last_active, counts: counts(r.data) })) });
+          const rs = await env.DB.prepare(LIST_USERS).bind(Date.now() / 864e5 + 2440587.5).all();
+          return j({ users: (rs.results || []).map(({ total, done, overdue, ...u }) => ({ ...u, counts: { total, done, overdue } })) });
         }
         const mm = p.match(/^\/api\/admin\/user\/([^/]+)(\/state|\/reset)?$/);
         if (mm) {
@@ -160,9 +203,11 @@ export default {
           }
           if (sub === '/reset' && req.method === 'POST') {
             const b = await req.json().catch(() => ({}));
-            const np = b.newPassword || ''; if (np.length < 6) return err(400, 'New password needs 6+ characters.');
-            const iter = parseInt(await cfg(env, 'pw_iter') || '100000', 10);
-            const salt = b64(crypto.getRandomValues(new Uint8Array(16))), hash = await pbkdf2(np, salt, iter);
+            const np = text(b.newPassword); if (np.length < 6) return err(400, 'New password needs 6+ characters.');
+            if (np.length > 200) return err(400, 'Use at most 200 characters.');
+            const { iter, salt, hash } = await newHash(env, np);
+            // The admin knows this password, so the owner has to replace it at the next sign-in.
+            if (id !== me.id) await env.DB.prepare('INSERT OR IGNORE INTO temp_passwords(user_id) VALUES(?)').bind(id).run();
             await env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=?, pw_iter=? WHERE id=?').bind(hash, salt, iter, id).run();
             await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(id).run();
             await env.DB.prepare('DELETE FROM limits WHERE k=? OR k LIKE ?').bind(await nameKey(env, target.name_lc), await pairKey(env, target.name_lc) + '%').run();
@@ -172,6 +217,7 @@ export default {
             if (id === me.id) return err(400, 'You cannot delete your own account.');
             await env.DB.prepare('DELETE FROM users WHERE id=?').bind(id).run();
             await env.DB.prepare('DELETE FROM state WHERE user_id=?').bind(id).run();
+            await env.DB.prepare('DELETE FROM temp_passwords WHERE user_id=?').bind(id).run();
             await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(id).run();
             return j({ ok: true });
           }

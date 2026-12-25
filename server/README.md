@@ -17,8 +17,12 @@ No secrets live in this repo. Passwords, the admin code hash and all data live i
 | Password, one name, any networks | 30 wrong in an hour | 1 hour |
 | Admin code, one network | 5 wrong in an hour | 1 hour |
 | Admin code, everyone together | 20 wrong in a day | 24 hours |
+| New accounts, one network | 40 in an hour | 1 hour |
+| New accounts, everyone together | 200 in a day | 24 hours |
 
-A blocked try gets `429` with the wait time. A correct sign-in is not counted. An admin password reset clears the locks on that name. The `limits` table stores keyed hashes of names and networks, never the originals; the key is created on first use in `config` (`limit_key`). An hourly cron deletes finished rows.
+A blocked try gets `429` with the wait time. A correct sign-in is not counted. An admin password reset clears the locks on that name. The `limits` table stores keyed hashes of names and networks, never the originals; the key is created on first use in `config` (`limit_key`). An hourly cron deletes finished rows and expired sessions.
+
+An account keeps its 10 newest sessions. A saved task list can hold 1,000,000 characters. Names can have 60 characters, passwords 200.
 
 ## Endpoints
 - `GET /api/public` → `{ adminOpen }`
@@ -26,10 +30,11 @@ A blocked try gets `429` with the wait time. A correct sign-in is not counted. A
 - `POST /api/login` `{ name, password }` → `{ token, user }`
 - `POST /api/logout`
 - `GET /api/me`
+- `POST /api/password` `{ current, password }` changes your own password and ends your other sessions
 - `GET /api/state` → `{ data }` · `PUT /api/state` `{ data }`
 - `GET /api/admin/users` → list with done/overdue counts
 - `GET /api/admin/user/:id/state` → read-only view-as (students, or yourself; `403` for other admins)
-- `POST /api/admin/user/:id/reset` `{ newPassword }`
+- `POST /api/admin/user/:id/reset` `{ newPassword }`. The password is temporary: login and `/api/me` return `mustChange: true`, and everything except changing the password and signing out answers `403` until the user picks their own
 - `DELETE /api/admin/user/:id`
 - `POST /api/admin/seal`
 

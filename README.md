@@ -7,7 +7,8 @@ Make today count. Due Sheet is a task planner that reads the assignment emails C
 
 ## Privacy
 
-- Your tasks live only in your browser (or in the Mac app's own folder). Nothing is uploaded anywhere.
+- Your tasks are saved in your account on the Due Sheet server, so they follow you between devices. **Your admin can read them.** A copy also stays in the browser until you sign out; it is not encrypted.
+- The server stores passwords only as salted hashes. If an admin resets your password, you choose your own at the next sign-in.
 - Gmail access is **read-only** and only used to find emails from `instructure.com` (Canvas). The app never sends, deletes or changes mail.
 - Your Google keys are never in this repository. You paste your own into the app.
 
@@ -27,14 +28,12 @@ Both the website and the Mac app open on a login page in the Artwork theme: a fr
 - If Gmail is not connected yet, the doorway shows **Connect to Google**. It opens Google's account chooser and connects Gmail by itself. If Gmail is already connected, the door opens and takes you straight in.
 - The painting is an illustration drawn for this project (the original is public domain).
 
-## Password lock
+## Password
 
-- Your tasks and settings are encrypted on your device (AES-256, key made from your password with PBKDF2, 600,000 rounds). Without the password they are unreadable.
-- In the Mac app the Gmail sign-in and your Google keys are encrypted with the same password.
-- **Accounts → Security** has *Lock now*, *Change password* and *Lock after N minutes of no activity*. In the Mac app, **Cmd+L** locks too.
-- After 3 wrong tries the button makes you wait, a little longer each time.
-- **There is no password reset.** If you forget it, *Forgot password?* erases the tasks and the Gmail sign-in so you can start over. Keep a backup (File → Export Data in the Mac app).
-- Limits: this protects data stored on the device. On the public website the page code itself is visible to everyone, and a very weak password can still be guessed offline. Pick a long one.
+- **Accounts → Password** changes your password and signs out your other devices.
+- Forgot it? Ask your admin to reset it. Your tasks stay in your account.
+- After 5 wrong tries, sign-in waits 15 minutes.
+- The last packaged Mac app is the older offline version. It keeps tasks on the Mac, encrypted with its own password, and does not use the server.
 
 ## One-click "Connect Google"
 

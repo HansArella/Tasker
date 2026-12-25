@@ -71,7 +71,14 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),calm=matchMedia('(prefers-reduc
 async function api(method,path,body){let r;try{r=await fetch(API+path,{method,headers:Object.assign(TOK?{Authorization:'Bearer '+TOK}:{},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined})}catch(e){throw new Error('No connection to the server. Check your internet.')}let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error((j&&j.error)||('Server error '+r.status+'.')),{status:r.status});return j}
 async function pushState(){if(!pend)return;try{await api('PUT','/api/state',{data:JSON.stringify(pend)});dirty=false}catch(e){dirty=true}}
 async function signOut(){try{if(TOK)await api('POST','/api/logout')}catch(e){}TOK='';for(const k of['ds_tok','ds_cache'])LS.removeItem(k);location.reload()}
-const DSLOCK=window.DSLOCK={save(S){pend=S;try{LS.ds_cache=JSON.stringify(S)}catch(e){}if(!tm)tm=setTimeout(()=>{tm=0;pushState()},700)},async lock(){await pushState();await signOut()},admin(){if(ME&&ME.role==='admin'&&!document.getElementById('adm'))adminApp()},getAuto(){return+LS.ds_autolock||0},autoLock(m){LS.ds_autolock=String(+m||0)},async change(){return'Your password is reset by your admin, not here.'}};
+const DSLOCK=window.DSLOCK={save(S){pend=S;try{LS.ds_cache=JSON.stringify(S)}catch(e){}if(!tm)tm=setTimeout(()=>{tm=0;pushState()},700)},async lock(){await pushState();await signOut()},admin(){if(ME&&ME.role==='admin'&&!document.getElementById('adm'))adminApp()},getAuto(){return+LS.ds_autolock||0},autoLock(m){LS.ds_autolock=String(+m||0)},async change(cur,a,b){if(a!==b)throw new Error('The two new passwords do not match.');if(a.length<6)throw new Error('Use at least 6 characters.');await api('POST','/api/password',{current:cur,password:a})}};
+// Saved tasks can come from an old file or from someone who had the password, and the pages put ids and minutes straight into HTML. Everything loaded passes through here first.
+const str=v=>typeof v==='string'?v:'',num=(v,d)=>typeof v==='number'&&isFinite(v)?v:d,newId=()=>Math.random().toString(36).slice(2,9);
+const tidyTask=k=>{const o={...k};o.id=/^[\w-]{1,64}$/.test(str(k.id))?k.id:newId();for(const f of['t','course','src'])o[f]=str(k[f]);for(const f of['key','sub'])if(f in k)o[f]=str(k[f]);
+ o.due=k.due&&!isNaN(Date.parse(str(k.due)))?k.due:null;o.est=Math.max(0,num(k.est,30));o.st=['inbox','todo','done'].includes(k.st)?k.st:'todo';if('doneAt'in k)o.doneAt=num(k.doneAt,null);return o};
+const tidy=s=>{const o={...(s&&typeof s==='object'?s:{})},ids=new Set(),c={...(o.cfg&&typeof o.cfg==='object'?o.cfg:{})};
+ o.tasks=(Array.isArray(o.tasks)?o.tasks:[]).filter(k=>k&&typeof k==='object'&&!Array.isArray(k)).map(k=>{const x=tidyTask(k);while(ids.has(x.id))x.id=newId();ids.add(x.id);return x});
+ for(const f of['gid','gmEmail'])if(f in c)c[f]=str(c[f]);for(const f of['gmAt','al'])if(f in c)c[f]=num(c[f],0);if('gone'in c&&!Array.isArray(c.gone))c.gone=[];o.cfg=c;o.best=num(o.best,0);return o};
 window.__DS_SIGNOUT=signOut;
 // Tasks saved in this browser before the server version: ds_data, encrypted with the key from ds_lock and the old password. Older still: plain "duesheet".
 const OLD=window.DSOLD={
@@ -89,7 +96,7 @@ const OLD=window.DSOLD={
   return out},
  merge(S,o){const like=k=>[k.t,k.course||'',k.due||''].join('|').toLowerCase(),ids=new Set(S.tasks.map(k=>k.id)),keys=new Set(S.tasks.map(k=>k.key).filter(Boolean)),seen=new Set(S.tasks.map(like));let n=0;
   for(const k of o.tasks){if(!k||typeof k.t!=='string'||!k.t||ids.has(k.id)||k.key&&keys.has(k.key)||seen.has(like(k)))continue;
-   const t={due:null,est:30,st:'todo',src:'me',...k,course:String(k.course||'')};if(!/^[\w-]+$/.test(t.id||''))t.id=Math.random().toString(36).slice(2,9);if(t.due&&Date.parse(t.due)<Date.now())t.nf=1;
+   const t=tidyTask({due:null,est:30,st:'todo',src:'me',...k});if(t.due&&Date.parse(t.due)<Date.now())t.nf=1;
    S.tasks.push(t);ids.add(t.id);if(t.key)keys.add(t.key);n++}
   S.best=Math.max(S.best||0,o.best);return n},
  // The server has to accept the merged tasks before anything here changes.
@@ -250,17 +257,17 @@ const ADMCSS=`#adm,#adm-modal,#adm-toast{--ink:#1c1233;--sf:#FBF7FF;--gold:#F2C9
 #adm-modal .a-err{min-height:24px;color:var(--red);font-size:15px}
 @media(max-width:560px){#adm .a-body{padding:16px 14px 70px}#adm h1{font-size:28px}}`;
 function panelInner(setup){return `<h1>Due Sheet</h1><p class="sub">${setup?'Create your account. Your admin can see your tasks.':'Welcome back. Sign in to open your tasks.'}</p>
- <div class="fld"><label for="nm">Name</label><input id="nm" autocomplete="username" spellcheck="false" placeholder="${setup?'Choose a name':'Your login name'}" value="${esc(LS.ds_name||'')}"></div>
+ <div class="fld"><label for="nm">Name</label><input id="nm" maxlength="60" autocomplete="username" spellcheck="false" placeholder="${setup?'Choose a name':'Your login name'}" value="${esc(LS.ds_name||'')}"></div>
  <div class="fld"><label for="p1">Password</label><input id="p1" type="password" autocomplete="${setup?'new-password':'current-password'}" placeholder="${setup?'6+ characters':'Your password'}"><button class="eye" id="eye" type="button">show</button></div>
  ${setup?`<div class="fld"><label for="p2">Repeat password</label><input id="p2" type="password" autocomplete="new-password"></div><div class="fld" id="adwrap" hidden><label for="acode">Admin code</label><input id="acode" type="password" autocomplete="off" placeholder="Required to create an admin"></div>`:''}
  <button class="go" id="go" type="button">${setup?'Create account':'Open the door'}</button><div class="e" id="er" role="alert"></div>
  ${setup?`<button class="fgt" id="adtog" type="button" hidden>Create an admin account</button>`:`<button class="fgt" id="fg" type="button">Forgot password?</button>`}
  <button class="fgt" id="mode" type="button">${setup?'I already have an account':'New here? Create an account'}</button>`;}
 function ui(){document.body.style.overflow='hidden';
- if(TOK){api('GET','/api/me').then(r=>{ME=r.user;return boot(true)}).catch(e=>{if(e.status!==401)return room(nerr(e));TOK='';LS.removeItem('ds_tok');room()});return}
+ if(TOK){api('GET','/api/me').then(r=>{ME=r.user;if(r.mustChange)return signOut();return boot(true)}).catch(e=>{if(e.status!==401)return room(nerr(e));TOK='';LS.removeItem('ds_tok');room()});return}
  room()}
 // Never open with an empty or stale list when the load fails: the next save would overwrite the tasks on the server.
-async function loadState(){const r=await api('GET','/api/state');let s;try{s=JSON.parse(r.data||'{}')}catch(e){throw new Error('The saved tasks could not be read.')}s.tasks=s.tasks||[];s.cfg=s.cfg||{};return s}
+async function loadState(){const r=await api('GET','/api/state');let s;try{s=JSON.parse(r.data||'{}')}catch(e){throw new Error('The saved tasks could not be read.')}return tidy(s)}
 async function boot(sync){const s=await loadState();try{LS.ds_cache=JSON.stringify(s)}catch(e){}window.__DS_STATE=s;pend=s;start(sync)}
 function room(stuck){let setup=!LS.ds_name;document.documentElement.dataset.theme='artwork';
  document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&display=swap"><style>'+CSS+'</style>');
@@ -294,11 +301,16 @@ function room(stuck){let setup=!LS.ds_name;document.documentElement.dataset.them
    let res;
    if(setup2){if(pw!==$('p2').value){fail('The two passwords do not match.');return}const ac=($('acode')&&!$('adwrap').hidden)?$('acode').value.trim():'';const body={name,password:pw};if(ac)body.adminCode=ac;res=await api('POST','/api/signup',body)}
    else{res=await api('POST','/api/login',{name,password:pw})}
-   TOK=res.token;LS.ds_tok=TOK;LS.ds_name=name;ME=res.user;okk=true;await opened()}
+   TOK=res.token;LS.ds_tok=TOK;LS.ds_name=name;ME=res.user;okk=true;if(res.mustChange)await ownPw(pw);await opened(pw)}
   catch(e){fail(nerr(e))}
   finally{busy=false;if(!okk){const g=$('go');if(g){g.disabled=false;g.textContent=label}}}}
- async function opened(){const nmI=$('nm'),p1=$('p1');if(nmI)nmI.disabled=true;if(p1)p1.disabled=true;eyes(1);
-  const wantOld=OLD.has()&&!OLD.done(),guess=wantOld&&OLD.locked()?OLD.read(p1.value).catch(()=>null):null;
+ function ownPw(cur){return new Promise(res=>{eyes(0);panel.innerHTML=`<h1>Due Sheet</h1><p class="sub">Your admin set your password. Choose your own password to open your tasks.</p>
+ <div class="fld"><label for="np1">New password</label><input id="np1" type="password" autocomplete="new-password" placeholder="6+ characters"></div><div class="fld"><label for="np2">Repeat new password</label><input id="np2" type="password" autocomplete="new-password"></div>
+ <button class="go" id="npgo" type="button">Save and open</button><div class="e" id="er" role="alert"></div><button class="fgt" id="npout" type="button">Sign out</button>`;
+  const b=$('npgo'),run=async()=>{if(b.disabled)return;b.disabled=true;$('er').textContent='';try{await DSLOCK.change(cur,$('np1').value,$('np2').value);res()}catch(e){fail(nerr(e));b.disabled=false}};
+  b.onclick=run;$('npout').onclick=signOut;for(const i of[$('np1'),$('np2')]){i.onkeydown=e=>{if(e.key==='Enter')run()};i.onfocus=()=>eyes(1);i.onblur=()=>eyes(0)}$('np1').focus()})}
+ async function opened(pw){const nmI=$('nm'),p1=$('p1');if(nmI)nmI.disabled=true;if(p1)p1.disabled=true;eyes(1);
+  const wantOld=OLD.has()&&!OLD.done(),guess=wantOld&&OLD.locked()?OLD.read(pw).catch(()=>null):null;
   let gm={connected:false,configured:false};if(NATIVE()){try{gm=await dsNative.gmailStatus()}catch(e){}}
   door.classList.add('deco');await sleep(calm?30:1350);door.classList.add('gold');await sleep(calm?30:750);door.classList.add('open');await sleep(calm?30:1000);
   let state;while(!state)try{state=await loadState()}catch(e){await loadFailed(nerr(e))}
@@ -348,7 +360,7 @@ function adminApp(){const theme=document.documentElement.dataset.theme;document.
   body.innerHTML=`<div class="a-head"><div><h1>Due Sheet admin</h1><p class="a-meta">${plural(st,'student')}, ${plural(us.length-st,'admin')}. ${open?'New admins can still be created.':'No new admins can be created.'}</p></div><div class="a-row"><button class="a-btn" id="mine" type="button">My tasks</button><button class="a-btn" id="refresh" type="button">Refresh</button>${open?'<button class="a-btn" id="seal" type="button">Stop new admins</button>':''}<button class="a-btn red" id="out" type="button">Sign out</button></div></div><div class="a-list">${us.map(card).join('')}${st?'':'<p class="a-note">No students yet. They appear here after they create an account.</p>'}</div>`;
   document.getElementById('refresh').onclick=async()=>{await load();toast('List updated')};document.getElementById('mine').onclick=leave;document.getElementById('out').onclick=DSLOCK.lock;const sb=document.getElementById('seal');if(sb)sb.onclick=seal;
   body.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>({view:viewAs,reset:resetPw,del}[b.dataset.act])(b.dataset.id,b.dataset.name))}
- function resetPw(id,name){modal('Reset password for '+name,`<p class="a-ro">Tell ${esc(name)} the new password. Their old one stops working and they are signed out.</p><input id="npw" type="text" placeholder="New password, 6+ characters" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="New password"><div class="a-err" id="nerr" role="alert"></div><button class="a-btn go" id="nok" type="button">Reset password</button>`);
+ function resetPw(id,name){modal('Reset password for '+name,`<p class="a-ro">Tell ${esc(name)} the new password. Their old one stops working, they are signed out, and they choose their own password at the next sign-in.</p><input id="npw" type="text" placeholder="New password, 6+ characters" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="New password"><div class="a-err" id="nerr" role="alert"></div><button class="a-btn go" id="nok" type="button">Reset password</button>`);
   const i=document.getElementById('npw'),er=document.getElementById('nerr'),ok=document.getElementById('nok');i.focus();
   const run=async()=>{if(i.value.length<6){er.textContent='Use at least 6 characters.';i.focus();return}ok.disabled=true;try{await api('POST','/api/admin/user/'+encodeURIComponent(id)+'/reset',{newPassword:i.value});close();toast('Password reset for '+name)}catch(e){er.textContent=nerr(e);ok.disabled=false}};ok.onclick=run;i.onkeydown=e=>{if(e.key==='Enter')run()}}
  async function del(id,name){if(!confirm('Delete '+name+' and all their tasks? This cannot be undone.'))return;try{await api('DELETE','/api/admin/user/'+encodeURIComponent(id));await load();toast(name+' deleted')}catch(e){toast(nerr(e))}}
@@ -442,8 +454,8 @@ V.game=m=>{m.innerHTML=`<h2>Dot tap <small>Score <b id="sc">0</b>, time <b id="t
  $('#go').onclick=()=>{clearInterval(iv);s=0;t=20;$('#sc').textContent=0;$('#tm').textContent=20;iv=setInterval(()=>{if(!$('#tm')){clearInterval(iv);iv=0;return}t--;$('#tm').textContent=t;if(t<=0){clearInterval(iv);iv=0;if(s>S.best){S.best=s;save()}toast('Time. Score '+s)}},1000)}};
 const b64=d=>{try{return decodeURIComponent(escape(atob(d.replace(/-/g,'+').replace(/_/g,'/'))))}catch(e){return''}};
 function bodyOf(p){let t='',h='';(function w(x){const d=x.body&&x.body.data;if(x.mimeType==='text/plain'&&d)t+=b64(d);else if(x.mimeType==='text/html'&&d)h+=b64(d);(x.parts||[]).forEach(w)})(p);
- const s=t||h.replace(/<style[\s\S]*?<\/style>/gi,' ').replace(/<(?:br|\/p|\/div|\/tr|\/li|\/h\d)[^>]*>/gi,'\n').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"');
- return s.replace(/\r/g,'').replace(/[ \t\u00a0\u3000]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{3,}/g,'\n\n').trim()}
+ const s=t||h.slice(0,2e5).split(/<style/i).map((x,i)=>{if(!i)return x;const e=x.search(/<\/style>/i);return e<0?'':x.slice(e+8)}).join(' ').replace(/<(?:br|\/p|\/div|\/tr|\/li|\/h\d)[^<>]*>/gi,'\n').replace(/<[^<>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"');
+ return s.slice(0,2e5).replace(/\r/g,'').replace(/[ \t\u00a0\u3000]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{3,}/g,'\n\n').trim().slice(0,2e4)}
 const CV={created:/^\s*(?:新)?(?:作業已(?:創建|建立)|assignment created|new assignment)/i,changed:/^\s*(?:(?:作業)?(?:截止日期|到期日期?|日期)已(?:更改|變更|更新)|(?:assignment )?due date changed|assignment date changed)/i,remind:/^\s*(?:作業)?(?:即將到期|截止提醒|到期提醒)|^\s*(?:assignment )?(?:due date )?reminder/i,
  maybe:/作業|assignment|測驗|quiz|截止|到期|due/i,other:/成績|評分|評論|公告|討論|訊息|對話|graded|grade|announcement|comment|conversation|message/i};
 function parseDue(txt,ref){let m=txt.match(/(?:截止日期|到期日期|到期日|截止時間|截止|due(?: date)?)\s*[：:]?\s*(?:(\d{4})\s*[年\/.\-]\s*)?(\d{1,2})\s*[月\/.\-]\s*(\d{1,2})\s*日?(?:\s*(?:(凌晨|上午|早上|中午|下午|晚上|[AaPp][Mm])\s*)?(\d{1,2})\s*[:：]\s*(\d{2}))?/i),y,mo,d,hh,mi,per;
@@ -469,17 +481,20 @@ async function gmailToken(){if(window.dsNative)return dsNative.gmailToken();
  if(window.__DS_GTOKEN&&Date.now()<window.__DS_GTOKEN.exp-60000)return window.__DS_GTOKEN.t;
  return new Promise((res,rej)=>{const id=webId();if(!id)return rej(Error('No Google client ID yet. Open Accounts and paste one.'));if(!window.google)return rej(Error('Google sign-in did not load. Check internet.'));
   google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/gmail.readonly',hint:S.cfg.gmEmail||undefined,callback:t=>t.access_token?res(t.access_token):rej(Error(t.error||'Sign-in failed')),error_callback:e=>rej(Error(e.type||'Sign-in cancelled'))}).requestAccessToken({prompt:''})})}
+// Gmail's search also matches display names, so check the real address. Quoted names go first because they can hold anything.
+const fromCanvas=f=>{const s=f.replace(/"(?:[^"\\]|\\.)*"/g,'').trim(),a=s.includes('<')?(s.match(/^[^<>]*<([^<>\s]+)>$/)||[])[1]:s;return/^[^@\s]+@(?:[\w-]+\.)*instructure\.com$/i.test(a||'')};
+const faked=(m,hd)=>/\bdmarc=fail\b/i.test(hd(m,'authentication-results'));
 async function syncGmail(q){if(syncGmail.busy)return;syncGmail.busy=1;
  try{const tok=await gmailToken(),H={headers:{Authorization:'Bearer '+tok}},G='https://gmail.googleapis.com/gmail/v1/users/me/messages',api=async u=>{const r=await fetch(u,H),j=await r.json();if(j.error)throw Error(j.error.message||'Gmail error');return j};
   if(!window.dsNative&&!S.cfg.gmEmail){try{S.cfg.gmEmail=(await api('https://gmail.googleapis.com/gmail/v1/users/me/profile')).emailAddress||''}catch(e){}}
   const l=await api(G+'?maxResults=100&q='+encodeURIComponent('from:instructure.com newer_than:90d')),hd=(m,k)=>((m.payload&&m.payload.headers||[]).find(h=>h.name.toLowerCase()===k)||{}).value||'';
   const meta=await Promise.all((l.messages||[]).map(m=>api(`${G}/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`)));
-  const cand=meta.filter(m=>{const s=hd(m,'subject');return CV.maybe.test(s)&&(!CV.other.test(s)||CV.created.test(s)||CV.changed.test(s)||CV.remind.test(s))}).sort((a,b)=>a.internalDate-b.internalDate);
-  let n=0,u=0,skipped=meta.length-cand.length;const gone=S.cfg.gone||[];
+  const cand=meta.filter(m=>{const s=hd(m,'subject');return fromCanvas(hd(m,'from'))&&CV.maybe.test(s)&&(!CV.other.test(s)||CV.created.test(s)||CV.changed.test(s)||CV.remind.test(s))}).sort((a,b)=>a.internalDate-b.internalDate);
+  let n=0,u=0,v=0,skipped=meta.length-cand.length;const gone=S.cfg.gone||[];
   for(const c of cand){const m=await api(`${G}/${c.id}?format=full`),p=parseCanvas(hd(m,'subject'),hd(m,'from'),bodyOf(m.payload),+m.internalDate);if(!p){skipped++;continue}
    if(gone.includes(p.key))continue;const ex=S.tasks.find(x=>x.key===p.key),due=p.due?p.due.toISOString():null;
-   if(ex){if(due&&ex.st!=='done'&&ex.due!==due){ex.due=due;ex.nf=0;u++}}else n+=add({key:p.key,t:p.title,course:p.course,due,st:'inbox',src:'Canvas email',sub:hd(m,'subject'),em:+m.internalDate})}
-  S.cfg.gmAt=Date.now();save();if(!q||n||u)toast(`Canvas assignments from Gmail: ${n} waiting for your OK${u?`, ${u} due date${u>1?'s':''} updated`:''}${!n&&!u?'. Nothing new.':'.'}`);render()}
+   if(ex){if(due&&ex.st!=='done'&&ex.due!==due&&faked(m,hd))v++;else if(due&&ex.st!=='done'&&ex.due!==due){ex.due=due;ex.nf=0;u++}}else n+=add({key:p.key,t:p.title,course:p.course,due,st:'inbox',src:'Canvas email',sub:hd(m,'subject'),em:+m.internalDate})}
+  S.cfg.gmAt=Date.now();save();if(!q||n||u)toast(`Canvas assignments from Gmail: ${n} waiting for your OK${u?`, ${u} due date${u>1?'s':''} updated`:''}${!n&&!u&&!v?'. Nothing new.':'.'}${v?` ${v} due date change${v>1?'s':''} could not be verified. Check Canvas.`:''}`);render()}
  catch(e){const t=nerr(e);if(!q)toast(/invalid_grant/.test(t)?'Gmail access expired. Tap Connect Google again.':'Gmail: '+t)}finally{syncGmail.busy=0}}
 async function connectGoogle(){if(!window.dsNative)return syncGmail();toast('Your browser will open. Approve read-only Gmail access, then come back.');
  try{const r=await dsNative.gmailConnect();S.cfg.gmOk=1;S.cfg.gmKeys=1;S.cfg.gmAdv=0;S.cfg.gmEmail=r.email||'';save();toast('Google connected');render();syncGmail()}catch(e){toast('Could not connect: '+nerr(e))}}
@@ -499,10 +514,11 @@ V.link=m=>{const c=S.cfg,nat=!!window.dsNative,ready=nat?!!c.gmKeys:!!webId(),fi
  m.innerHTML=`<h2>Accounts</h2><div class="cc"><h2 style="margin-top:10px">Google</h2><p>Connect your Google account so Due Sheet can read the emails Canvas sends you (from instructure.com). Each new assignment email becomes a task that waits for your OK. It is read-only: it never sends, deletes or changes mail.</p>${body}${c.gmAt?`<p>${c.gmEmail?'Connected as '+esc(c.gmEmail)+'. ':''}Last checked ${fmt(c.gmAt)}.</p>`:''}</div>
  ${!DSOLD.has()?'':`<div class="cc"><h2 style="margin-top:8px">Old tasks</h2>${DSOLD.done()?`<p>The tasks saved in this browser before accounts moved to the server were imported. The old copy is still here.</p><button class="sec" id="olddel" onclick="oldDel()">Delete old copy</button>`:`<p>This browser has tasks${DSOLD.owner()?' saved by '+esc(DSOLD.owner()):''} from before accounts moved to the server. ${DSOLD.locked()?'Type the password used then to add them to your account. ':''}${DSOLD.note()}</p><div class="fl">${DSOLD.locked()?'<input id="oldpw" type="password" placeholder="Old password" aria-label="Old password" autocomplete="off">':''}<button class="pri" id="oldgo" onclick="oldGo()">Import</button></div>`}</div>`}
  <div class="cc"><h2 style="margin-top:8px">Reminders</h2><p>Get a notification when it is time to start a task.</p><button class="pri" onclick="askN()">Turn on reminders</button></div>
- <div class="cc"><h2 style="margin-top:8px">Account</h2><p>Your tasks sync to your Due Sheet account on the server. Sign out to leave this device. Your tasks stay safe and come back when you sign in again.</p><div class="fl"><button class="pri" onclick="DSLOCK.lock()">Sign out</button></div><p style="margin-top:10px;color:var(--mut);font-style:italic">Forgot your password? Ask your admin to reset it.</p></div></div>`};
+ <div class="cc"><h2 style="margin-top:8px">Account</h2><p>Your tasks sync to your Due Sheet account on the server. Sign out to leave this device. Your tasks stay safe and come back when you sign in again.</p><div class="fl"><button class="pri" onclick="DSLOCK.lock()">Sign out</button></div><p style="margin-top:10px;color:var(--mut);font-style:italic">Forgot your password? Ask your admin to reset it.</p></div>
+ <div class="cc"><h2 style="margin-top:8px">Password</h2><p>Changing it signs out your other devices.</p><div class="fl"><input id="pwc" type="password" placeholder="Current password" aria-label="Current password" autocomplete="current-password"><input id="pwn" type="password" placeholder="New password, 6+ characters" aria-label="New password" autocomplete="new-password"><input id="pwn2" type="password" placeholder="Repeat new password" aria-label="Repeat new password" autocomplete="new-password"><button class="pri" id="pwgo" onclick="changePw()">Change password</button></div></div></div>`};
 async function oldGo(){const b=$('#oldgo'),i=$('#oldpw');if(b.disabled)return;b.disabled=true;b.textContent='Importing...';try{const n=(await DSOLD.run(S,i?i.value:'')).added;toast(n?n+(n===1?' task':' tasks')+' imported':'Your account already has these tasks');render()}catch(e){toast(e.message);b.disabled=false;b.textContent='Import'}}
 function oldDel(){if(!confirm('Delete the old copy from this browser? Your account keeps the imported tasks.'))return;DSOLD.drop();render();toast('Old copy deleted')}
-async function changePw(){const e=await DSLOCK.change($('#pwc').value,$('#pwn').value,$('#pwn2').value);if(e)toast(e);else{toast('Password changed');render()}}
+async function changePw(){const b=$('#pwgo'),f=['#pwc','#pwn','#pwn2'].map($);if(b.disabled)return;b.disabled=true;try{await DSLOCK.change(...f.map(x=>x.value));f.forEach(x=>x.value='');toast('Password changed')}catch(e){toast(nerr(e))}b.disabled=false}
 function autoSync(){if(!(window.dsNative&&S.cfg.gmOk)||Date.now()-(S.cfg.al||0)<84e4)return;S.cfg.al=Date.now();save();syncGmail(1)}
 if(window.dsNative)dsNative.gmailStatus().then(s=>{S.cfg.gmOk=s.connected?1:0;S.cfg.gmEmail=s.email||S.cfg.gmEmail||'';S.cfg.gmKeys=s.configured?1:0;save();if(tab==='link')render()}).catch(()=>{});
 setInterval(autoSync,9e5);
