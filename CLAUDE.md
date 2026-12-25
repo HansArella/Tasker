@@ -31,6 +31,7 @@ The test files use different ports, so they can run at the same time.
 `node tests/e2e.mjs` (Node 22+, `npm i -g playwright`, then `npx playwright install chromium`). It runs the real Worker code on in-memory SQLite and drives the real page. Also check the UI at 1440px and 390px.
 
 ## Rules
+- Everything runs on Taiwan time (`window.Date` is replaced on devices in other time zones, first script in `index.html`) and weeks start on Monday (`WK`). Use `openPick` and `timeBox` to choose dates and times, never the browser's own date or time inputs.
 - Dates are local calendar days. Use `dayOf`, `ymd` and `daysTo`; never add 24 hours to get the next day. `parseDue` returns nothing when a date is unclear, it never guesses. Raise `MAILV` when emails are read differently.
 - Keep the animations (door, page wipe, moving background) at their full length. Make things quick by loading behind them, not by cutting them.
 - Show the result of an action at once and let the server catch up; undo it and say so if the server refuses.
