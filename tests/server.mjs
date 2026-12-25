@@ -15,5 +15,5 @@ http.createServer(async(req,res)=>{try{
  const h={};resp.headers.forEach((v,k)=>h[k]=v);res.writeHead(resp.status,h);res.end(buf);
 }catch(e){res.writeHead(500);res.end(String(e))}}).listen(API_PORT,'127.0.0.1',()=>{});
 const MIME={'.html':'text/html','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
-http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);if(u==='/old.html'){r.writeHead(200,{'Content-Type':'text/html'});return r.end(old())}const f=path.join(root,path.normalize(u==='/'?'/index.html':u));if(!f.startsWith(root)||!fs.existsSync(f)){r.writeHead(404);return r.end()}
+http.createServer((q,r)=>{const site=path.join(root,'docs'),u=decodeURIComponent(q.url.split('?')[0]);if(u==='/old.html'){r.writeHead(200,{'Content-Type':'text/html'});return r.end(old())}const f=path.join(site,path.normalize(u==='/'?'/index.html':u));if(!f.startsWith(site)||!fs.existsSync(f)){r.writeHead(404);return r.end()}
  let b=fs.readFileSync(f);if(f.endsWith('index.html'))b=b.toString().replaceAll('https://api.duesheet.workers.dev','http://127.0.0.1:'+API_PORT);r.writeHead(200,{'Content-Type':MIME[path.extname(f)]||'application/octet-stream'});r.end(b)}).listen(WEB_PORT,'127.0.0.1');

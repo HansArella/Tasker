@@ -1,0 +1,38 @@
+name: Build Mac app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, claude/mac-app]
+    paths: ['desktop/**', 'docs/**', '.github/workflows/mac-app.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: desktop
+      - run: npm run package
+        working-directory: desktop
+      - name: Sign for local use and check
+        run: |
+          APP="desktop/out/Due Sheet-darwin-arm64/Due Sheet.app"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          file "$APP/Contents/MacOS/Due Sheet" | grep arm64
+          if find "$APP" -name 'google-desktop.json' | grep .; then echo 'A Google key file is in the app'; exit 1; fi
+      - name: Test the finished app
+        run: |
+          npm i -g playwright@1.63.0
+          APP="$PWD/desktop/out/Due Sheet-darwin-arm64/Due Sheet.app/Contents/MacOS/Due Sheet" node tests/desktop.mjs
+      - run: ditto -c -k --keepParent "desktop/out/Due Sheet-darwin-arm64/Due Sheet.app" Due-Sheet-1.5.0-mac-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Due-Sheet-mac-arm64
+          path: Due-Sheet-1.5.0-mac-arm64.zip
+          retention-days: 30

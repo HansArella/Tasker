@@ -1,15 +1,18 @@
 # Due Sheet
 
-Task planner that turns Canvas assignment emails into tasks. Live site: https://hansarella.github.io/Tasker/ (GitHub Pages, served from the root of `main`, so a push to `main` goes live).
+Task planner that turns Canvas assignment emails into tasks. Live site: https://hansarella.github.io/Tasker/ (GitHub Pages from `main`, so a push to `main` goes live).
 
 ## Files
-- `index.html`: the whole client. The first inline `<script>` is the login room, server sync and admin dashboard (`room`, `boot`, `adminApp`) and the import of old browser tasks (`DSOLD`). The `text/plain` block `#ds-app` is the task app; it is only started after sign-in.
-- `duesheet-skin.js`: themes, including Artwork. The login page reads its background shader from here, so keep `const FS=` intact.
-- `google-config.json`: Google web client ID (public, not a secret).
+- `docs/`: the website. Edit files here. Until GitHub Pages is switched to `/docs`, the root holds an identical copy that Pages still serves: copy changes over, and delete the root copies after the switch.
+- `docs/index.html`: the whole client. The first inline `<script>` is the login room, server sync and admin dashboard (`room`, `boot`, `adminApp`) and the import of old browser tasks (`DSOLD`). The `text/plain` block `#ds-app` is the task app; it is only started after sign-in.
+- `docs/duesheet-skin.js`: themes, including Artwork. The login page reads its background shader from here, so keep `const FS=` intact.
+- `docs/google-config.json`: Google web client ID (public, not a secret).
 - `server/worker.js`, `server/schema.sql`: Cloudflare Worker `api` with D1 database `duesheet`. Pushing does NOT deploy it; deploy separately. See `server/README.md`.
-- `main.js`, `preload.js`, `prepare.js`, `package.json`: Electron Mac app (Apple Silicon). These were flattened to the root and expect `desktop/`, `desktop/scripts/`, `desktop/build/icon.icns` and `docs/`, so the build does not run until that layout is restored. The last packaged app is the older offline version.
+- `desktop/`: Electron Mac app (Apple Silicon). `scripts/prepare.js` copies `docs/` into it. `.github/workflows/mac-app.yml` builds, tests and zips it. Gmail sign-in is stored with `safeStorage` (Keychain), one file per account.
 
 ## Test
+`node tests/desktop.mjs` drives the real Mac app code (first `npm ci && npm run prepare-app` in `desktop/`; on Linux prefix `xvfb-run -a`).
+
 `node tests/admin.mjs` checks that admins get the whole app plus the dashboard, the Google connect flow with a stand-in Google, and failed loads. The four test files use different ports, so they can run at the same time.
 
 `node tests/import.mjs` checks the import of tasks saved by the old offline version. It creates its data with the real old page from commit `9eb7bbd`, so it needs full git history.

@@ -73,6 +73,8 @@ async function pushState(){if(!pend)return;try{await api('PUT','/api/state',{dat
 async function signOut(){try{if(TOK)await api('POST','/api/logout')}catch(e){}TOK='';for(const k of['ds_tok','ds_cache'])LS.removeItem(k);location.reload()}
 const DSLOCK=window.DSLOCK={save(S){pend=S;try{LS.ds_cache=JSON.stringify(S)}catch(e){}if(!tm)tm=setTimeout(()=>{tm=0;pushState()},700)},async lock(){await pushState();await signOut()},admin(){if(ME&&ME.role==='admin'&&!document.getElementById('adm'))adminApp()},getAuto(){return+LS.ds_autolock||0},autoLock(m){LS.ds_autolock=String(+m||0)},async change(){return'Your password is reset by your admin, not here.'}};
 window.__DS_SIGNOUT=signOut;
+// The Mac app keeps one Gmail sign-in per account, so it has to know who is signed in.
+const tellMac=()=>NATIVE()&&dsNative.user?dsNative.user(ME?ME.id:''):null;
 // Tasks saved in this browser before the server version: ds_data, encrypted with the key from ds_lock and the old password. Older still: plain "duesheet".
 const OLD=window.DSOLD={
  locked:()=>!!(LS.ds_data&&LS.ds_lock),has:()=>!!(LS.duesheet||OLD.locked()),done:()=>!!LS.ds_old,
@@ -82,9 +84,10 @@ const OLD=window.DSOLD={
   const take=t=>{const o=JSON.parse(t);out.tasks.push(...(Array.isArray(o.tasks)?o.tasks:[]));out.best=Math.max(out.best,+o.best||0)};
   try{if(LS.duesheet)take(LS.duesheet)}catch(e){throw bad()}
   if(!OLD.locked())return out;
-  let k,L;const open=async t=>{const u=ub(t);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12)))};
-  try{L=JSON.parse(LS.ds_lock);const km=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']),bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ub(L.salt),iterations:L.iter},km,512);k=await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-GCM',false,['decrypt'])}catch(e){throw bad()}
+  let k,L,raw;const open=async t=>{const u=ub(t);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12)))};
+  try{L=JSON.parse(LS.ds_lock);const km=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']),bits=raw=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ub(L.salt),iterations:L.iter},km,512);k=await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-GCM',false,['decrypt'])}catch(e){throw bad()}
   try{if(await open(L.check)!=='ds-ok')throw 0}catch(e){throw new Error('That is not the old password.')}
+  if(NATIVE()&&dsNative.adopt)try{await dsNative.adopt([...new Uint8Array(raw).slice(32)].map(x=>x.toString(16).padStart(2,'0')).join(''))}catch(e){}
   try{take(await open(LS.ds_data))}catch(e){throw bad()}
   return out},
  merge(S,o){const like=k=>[k.t,k.course||'',k.due||''].join('|').toLowerCase(),ids=new Set(S.tasks.map(k=>k.id)),keys=new Set(S.tasks.map(k=>k.key).filter(Boolean)),seen=new Set(S.tasks.map(like));let n=0;
@@ -257,7 +260,7 @@ function panelInner(setup){return `<h1>Due Sheet</h1><p class="sub">${setup?'Cre
  ${setup?`<button class="fgt" id="adtog" type="button" hidden>Create an admin account</button>`:`<button class="fgt" id="fg" type="button">Forgot password?</button>`}
  <button class="fgt" id="mode" type="button">${setup?'I already have an account':'New here? Create an account'}</button>`;}
 function ui(){document.body.style.overflow='hidden';
- if(TOK){api('GET','/api/me').then(r=>{ME=r.user;return boot(true)}).catch(e=>{if(e.status!==401)return room(nerr(e));TOK='';LS.removeItem('ds_tok');room()});return}
+ if(TOK){api('GET','/api/me').then(async r=>{ME=r.user;await tellMac();return boot(true)}).catch(e=>{if(e.status!==401)return room(nerr(e));TOK='';LS.removeItem('ds_tok');room()});return}
  room()}
 // Never open with an empty or stale list when the load fails: the next save would overwrite the tasks on the server.
 async function loadState(){const r=await api('GET','/api/state');let s;try{s=JSON.parse(r.data||'{}')}catch(e){throw new Error('The saved tasks could not be read.')}s.tasks=s.tasks||[];s.cfg=s.cfg||{};return s}
@@ -294,7 +297,7 @@ function room(stuck){let setup=!LS.ds_name;document.documentElement.dataset.them
    let res;
    if(setup2){if(pw!==$('p2').value){fail('The two passwords do not match.');return}const ac=($('acode')&&!$('adwrap').hidden)?$('acode').value.trim():'';const body={name,password:pw};if(ac)body.adminCode=ac;res=await api('POST','/api/signup',body)}
    else{res=await api('POST','/api/login',{name,password:pw})}
-   TOK=res.token;LS.ds_tok=TOK;LS.ds_name=name;ME=res.user;okk=true;await opened()}
+   TOK=res.token;LS.ds_tok=TOK;LS.ds_name=name;ME=res.user;await tellMac();okk=true;await opened()}
   catch(e){fail(nerr(e))}
   finally{busy=false;if(!okk){const g=$('go');if(g){g.disabled=false;g.textContent=label}}}}
  async function opened(){const nmI=$('nm'),p1=$('p1');if(nmI)nmI.disabled=true;if(p1)p1.disabled=true;eyes(1);
@@ -302,7 +305,7 @@ function room(stuck){let setup=!LS.ds_name;document.documentElement.dataset.them
   let gm={connected:false,configured:false};if(NATIVE()){try{gm=await dsNative.gmailStatus()}catch(e){}}
   door.classList.add('deco');await sleep(calm?30:1350);door.classList.add('gold');await sleep(calm?30:750);door.classList.add('open');await sleep(calm?30:1000);
   let state;while(!state)try{state=await loadState()}catch(e){await loadFailed(nerr(e))}
-  if(wantOld)await oldStep(state,await guess);
+  if(wantOld){await oldStep(state,await guess);if(NATIVE())try{gm=await dsNative.gmailStatus()}catch(e){}}
   const connected=NATIVE()?gm.connected:!!state.cfg.gmEmail;gsConnected=NATIVE()&&gm.connected;
   if(connected)return finish(state,false);showConnect(state,gm)}
  function loadFailed(msg){return new Promise(res=>{const op=$('op');op.innerHTML=`<h2>Your tasks could not load</h2><p>They are safe on the server.</p><button class="gb" id="again" type="button">Try again</button><div class="e" role="alert">${esc(msg)}</div><button class="sk" id="lout" type="button">Sign out</button>`;op.classList.add('on');$('lout').onclick=signOut;
