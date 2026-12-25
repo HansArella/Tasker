@@ -24,6 +24,9 @@ A blocked try gets `429` with the wait time. A correct sign-in is not counted. A
 
 An account keeps its 10 newest sessions. A saved task list can hold 1,000,000 characters. Names can have 60 characters, passwords 200.
 
+## Where it runs
+The database is in eastern North America. The Worker setting `placement: { region: "aws:us-east-1" }` runs the code next to it, so a request crosses the ocean once and not once per query.
+
 ## Endpoints
 - `GET /api/public` → `{ adminOpen }`
 - `POST /api/signup` `{ name, password, adminCode?, email? }` → `{ token, user }`

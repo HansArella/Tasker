@@ -14,6 +14,8 @@ Task planner that turns Canvas assignment emails into tasks. Live site: https://
 
 `node tests/requests.mjs` counts the requests the page makes: none on the login page, one to open the app, and saves only after a change.
 
+`node tests/speed.mjs` checks that a refresh shows the last tasks at once, locked, and never saves before the server's copy is in.
+
 The test files use different ports, so they can run at the same time.
 
 `node tests/import.mjs` checks the import of tasks saved by the old offline version. It creates its data with the real old page from commit `9eb7bbd`, so it needs full git history.
@@ -30,7 +32,8 @@ The test files use different ports, so they can run at the same time.
 - Passwords are stored only as salted hashes and are never shown. Admins can reset them.
 - Gmail is read-only, only reads mail from instructure.com, and its tokens stay in the user's browser.
 - "View as" is read-only and for student accounts only; the server refuses it for other admins.
-- Never start the app with an empty or cached list when loading from the server fails. The next save would overwrite the real tasks.
+- A refresh shows this browser's cached list at once, but locked (`inert`) and with saving off (`ready` is false) until the server's copy replaces it. Never unlock or save from an empty or cached list, also when loading fails: that would overwrite the real tasks.
+- The database is in eastern North America and may be far from the users. Keep `GET /api/state` to one query.
 - The admin dashboard shares a page with the task app CSS. Use `a-` class names; generic ones like `.gh` or `.list` collide and vanish on phones.
 - Keep the Mona Lisa as drawn: short neck, small eyes and mouth, no lines above or under the eyes, visible hand. No brown backgrounds.
 - Keep the Artwork look. Avoid generic AI styling: stock gradients, glass cards, sparkle icons, emoji, buzzwords.

@@ -19,6 +19,8 @@
 - `tests/security.mjs`（49 項）、`tests/client.mjs`（27 項）：以上修正的測試。
 - `index.html`、`server/worker.js`（**已於 2026-12-25 上線**）：只在需要時連線伺服器。登入頁不再連線；開啟 App 由兩次請求減為一次；內容沒變就不儲存；斷線時重試間隔逐次加長；伺服器拒絕儲存時會提示且不重複送出。移除畫面上建立管理員的選項。
 - `tests/requests.mjs`（16 項）：計算網頁送出的請求數。
+- `index.html`、`server/worker.js`（分支 `claude/fast-refresh`，**尚未部署**）：重新整理變快。先立即顯示此瀏覽器上次的任務（鎖定、不能編輯也不會儲存），伺服器資料到了才解鎖；不再等待 Google 字型；開啟 App 的資料庫查詢由 4 次減為 1 次；重新整理不再嘗試開啟 Google 視窗。部署時另需將 Worker 的 placement 設為 `aws:us-east-1`，讓程式在資料庫旁執行。
+- `tests/speed.mjs`（17 項）：以上功能的測試。
 - `google-config.json`：已填入 Web client ID，網站按一下即可選 Google 帳號。
 
 ## 已知 bug / 風險

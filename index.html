@@ -3,7 +3,7 @@
 <title>Due Sheet</title><meta name="description" content="Make today count. Turns your Canvas assignment emails into a plan."><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="apple-mobile-web-app-title" content="Due Sheet">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#f2f3f5">
 <script>document.documentElement.dataset.theme=localStorage.dsTheme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--bg:#f2f3f5;--sf:#fff;--ink:#111318;--mut:#6a7080;--hair:#e2e4e9;--soft:#eceef2;--ac:#ff4a1c;--onA:#fff;--red:#e5334b;--hl:#ffe14d;--ts:80%;--tb:92%;--tx:30%;--ccl:44%;--f:"Bricolage Grotesque",system-ui,-apple-system,"Noto Sans TC",sans-serif;--paper:var(--bg);--rule:var(--hair);--green:var(--ink);--pri:var(--ac);--onP:var(--onA);--h:var(--f)}
@@ -66,6 +66,7 @@ nav button{flex:1;position:relative;z-index:1;padding:12px 0;font-weight:600;fon
 .gr .rn{display:none}.gr .ck{grid-area:ck}.gt{grid-area:gt;font-weight:700!important}.gc{grid-area:gc}.gd{grid-area:gd}.ge{grid-area:ge}.gs{grid-area:gs}.gs em{display:inline;font-style:normal}.gf{grid-area:gf;text-align:right}.gr .x{grid-area:x}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style><script>(()=>{const LS=localStorage,API='https://api.duesheet.workers.dev',NATIVE=()=>!!(window.dsNative&&dsNative.gmailConnect);
+let ready=false; // true once the server's copy is loaded; nothing is saved before that
 let TOK=LS.ds_tok||'',ME=null,pend=null,tm=0,dirty=false,gsConnected=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,nm=s=>String(s||'').trim().toLowerCase(),esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),nerr=e=>String(e&&e.message||e).replace(/^Error invoking remote method '[^']+': (?:Error: )?/,'');
 async function api(method,path,body){let r;try{r=await fetch(API+path,{method,headers:Object.assign(TOK?{Authorization:'Bearer '+TOK}:{},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined})}catch(e){throw new Error('No connection to the server. Check your internet.')}let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error((j&&j.error)||('Server error '+r.status+'.')),{status:r.status});return j}
@@ -75,7 +76,7 @@ async function pushState(){while(busy)await busy;if(!pend)return;const now=JSON.
  busy=api('PUT','/api/state',{data:now}).then(()=>{sent=now;dirty=false;wait=8e3},e=>{const no=e.status>=400&&e.status<500&&e.status!==429;dirty=!no;retryAt=Date.now()+wait;wait=Math.min(wait*2,3e5);if(no&&typeof toast==='function')toast('Your last change was not saved. '+e.message)}).finally(()=>{busy=null});
  await busy}
 async function signOut(){try{if(TOK)await api('POST','/api/logout')}catch(e){}TOK='';for(const k of['ds_tok','ds_cache'])LS.removeItem(k);location.reload()}
-const DSLOCK=window.DSLOCK={save(S){pend=S;try{LS.ds_cache=JSON.stringify(S)}catch(e){}if(!tm)tm=setTimeout(()=>{tm=0;pushState()},700)},async lock(){await pushState();await signOut()},admin(){if(ME&&ME.role==='admin'&&!document.getElementById('adm'))adminApp()},getAuto(){return+LS.ds_autolock||0},autoLock(m){LS.ds_autolock=String(+m||0)},async change(cur,a,b){if(a!==b)throw new Error('The two new passwords do not match.');if(a.length<6)throw new Error('Use at least 6 characters.');await api('POST','/api/password',{current:cur,password:a})}};
+const DSLOCK=window.DSLOCK={ready:()=>ready,save(S){if(!ready)return;pend=S;try{LS.ds_cache=JSON.stringify(S)}catch(e){}if(!tm)tm=setTimeout(()=>{tm=0;pushState()},700)},async lock(){await pushState();await signOut()},admin(){if(ME&&ME.role==='admin'&&!document.getElementById('adm'))adminApp()},getAuto(){return+LS.ds_autolock||0},autoLock(m){LS.ds_autolock=String(+m||0)},async change(cur,a,b){if(a!==b)throw new Error('The two new passwords do not match.');if(a.length<6)throw new Error('Use at least 6 characters.');await api('POST','/api/password',{current:cur,password:a})}};
 // Saved tasks can come from an old file or from someone who had the password, and the pages put ids and minutes straight into HTML. Everything loaded passes through here first.
 const str=v=>typeof v==='string'?v:'',num=(v,d)=>typeof v==='number'&&isFinite(v)?v:d,newId=()=>Math.random().toString(36).slice(2,9);
 const tidyTask=k=>{const o={...k};o.id=/^[\w-]{1,64}$/.test(str(k.id))?k.id:newId();for(const f of['t','course','src'])o[f]=str(k[f]);for(const f of['key','sub'])if(f in k)o[f]=str(k[f]);
@@ -207,12 +208,12 @@ const GLOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d=
 let GCFG=null;const getCfg=async()=>{if(GCFG)return GCFG;try{const r=await fetch('google-config.json');GCFG=r.ok?await r.json():{}}catch(e){GCFG={}}return GCFG};
 const webToken=id=>new Promise((res,rej)=>{if(!window.google||!google.accounts)return rej(Error('Google sign-in did not load. Check your internet connection.'));
  google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/gmail.readonly',callback:t=>t.access_token?res(t):rej(Error(t.error_description||t.error||'Sign-in failed')),error_callback:e=>rej(Error(e.type==='popup_closed'?'The Google window was closed.':(e.type||'Sign-in cancelled')))}).requestAccessToken({prompt:'select_account'})});
-function start(sync){const L=document.getElementById('ds-lock');if(L)L.remove();document.getElementById('adbtn').hidden=ME.role!=='admin';document.body.style.overflow='';if(!LS.dsTheme)LS.dsTheme='artwork';document.documentElement.dataset.theme=LS.dsTheme;
+function start(sync){const L=document.getElementById('ds-lock');if(L)L.remove();document.getElementById('adbtn').hidden=!ME||ME.role!=='admin';document.body.style.overflow='';if(!LS.dsTheme)LS.dsTheme='artwork';document.documentElement.dataset.theme=LS.dsTheme;
  const a=document.createElement('script');a.textContent=document.getElementById('ds-app').textContent;document.body.appendChild(a);
  const s=document.createElement('script');s.src='duesheet-skin.js';document.body.appendChild(s);
  let last=Date.now();['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,()=>last=Date.now(),{passive:true}));
  setInterval(()=>{const m=DSLOCK.getAuto();if(m&&Date.now()-last>m*6e4)DSLOCK.lock()},15000);
- if(sync)setTimeout(()=>{try{if(window.syncGmail)syncGmail(1)}catch(e){}},1500)}
+ if(sync&&(NATIVE()||window.__DS_GTOKEN))setTimeout(()=>{try{if(window.syncGmail)syncGmail(1)}catch(e){}},1500)}
 /* the Artwork theme's own background: same shader, read from duesheet-skin.js so the two never differ */
 async function artBg(d){try{const src=await(await fetch('duesheet-skin.js')).text(),k=src.indexOf('const FS=`');if(k<0)return;const fsrc=src.slice(k+10,src.indexOf('`',k+10));
  const cv=document.createElement('canvas');cv.className='bg';const gl=cv.getContext('webgl',{alpha:false,antialias:false});if(!gl)return;
@@ -268,12 +269,20 @@ function panelInner(setup){return `<h1>Due Sheet</h1><p class="sub">${setup?'Cre
  ${setup?'':`<button class="fgt" id="fg" type="button">Forgot password?</button>`}
  <button class="fgt" id="mode" type="button">${setup?'I already have an account':'New here? Create an account'}</button>`;}
 function ui(){document.body.style.overflow='hidden';
- if(TOK){boot(true).catch(e=>{if(e.status===403)return signOut();if(e.status!==401)return room(nerr(e));TOK='';LS.removeItem('ds_tok');room()});return}
+ if(TOK){document.body.style.overflow='';resume();return}
  room()}
 // Never open with an empty or stale list when the load fails: the next save would overwrite the tasks on the server.
-async function loadState(){const r=await api('GET','/api/state');let s;try{s=JSON.parse(r.data||'{}')}catch(e){throw new Error('The saved tasks could not be read.')}if(r.user)ME=r.user;s=tidy(s);sent=JSON.stringify(s);return s}
-async function boot(sync){const s=await loadState();try{LS.ds_cache=JSON.stringify(s)}catch(e){}window.__DS_STATE=s;pend=s;start(sync)}
-function room(stuck){let setup=!LS.ds_name;document.documentElement.dataset.theme='artwork';
+let early=TOK?api('GET','/api/state'):null;if(early)early.catch(()=>{}); // asked while the page is still loading
+async function loadState(){const q=early||api('GET','/api/state');early=null;const r=await q;let s;try{s=JSON.parse(r.data||'{}')}catch(e){throw new Error('The saved tasks could not be read.')}if(r.user)ME=r.user;s=tidy(s);sent=JSON.stringify(s);return s}
+// Refresh: show this browser's copy of the last tasks at once, locked, until the server's copy replaces it.
+async function resume(){let c=null;const main=document.getElementById('main'),lock=v=>{for(const i of['main','fab'])document.getElementById(i).inert=v};lock(true);
+ try{c=LS.ds_cache&&tidy(JSON.parse(LS.ds_cache))}catch(e){}
+ if(c){window.__DS_STATE=c;start(false)}else main.innerHTML='<p class="m" role="status">Loading your tasks...</p>';
+ let s;try{s=await loadState()}catch(e){if(e.status===403)return signOut();if(e.status!==401)return room(nerr(e));LS.removeItem('ds_tok');LS.removeItem('ds_cache');return location.reload()}
+ ready=true;pend=s;try{LS.ds_cache=JSON.stringify(s)}catch(e){}
+ if(c){document.getElementById('adbtn').hidden=ME.role!=='admin';const same=JSON.stringify(S)===sent;S=s;if(!same)render();onReady()}else{main.innerHTML='';window.__DS_STATE=s;start(false)}
+ lock(false);if(NATIVE())setTimeout(()=>syncGmail(1),1500)}
+function room(stuck){let setup=!LS.ds_name;document.body.style.overflow='hidden';document.documentElement.dataset.theme='artwork';
  document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&display=swap"><style>'+CSS+'</style>');
  const d=document.createElement('div');d.id='ds-lock';
  d.innerHTML=`<div class="gal"><div class="fr">${MONA()}</div><div class="pl">La Gioconda, reimagined<small>ink and flat colour, after Leonardo</small></div></div>
@@ -302,7 +311,7 @@ function room(stuck){let setup=!LS.ds_name;document.documentElement.dataset.them
    let res;
    if(setup2){if(pw!==$('p2').value){fail('The two passwords do not match.');return}res=await api('POST','/api/signup',{name,password:pw})}
    else{res=await api('POST','/api/login',{name,password:pw})}
-   TOK=res.token;LS.ds_tok=TOK;LS.ds_name=name;ME=res.user;okk=true;if(res.mustChange)await ownPw(pw);await opened(pw)}
+   LS.removeItem('ds_cache');TOK=res.token;LS.ds_tok=TOK;LS.ds_name=name;ME=res.user;okk=true;if(res.mustChange)await ownPw(pw);await opened(pw)}
   catch(e){fail(nerr(e))}
   finally{busy=false;if(!okk){const g=$('go');if(g){g.disabled=false;g.textContent=label}}}}
  function ownPw(cur){return new Promise(res=>{eyes(0);panel.innerHTML=`<h1>Due Sheet</h1><p class="sub">Your admin set your password. Choose your own password to open your tasks.</p>
@@ -327,7 +336,7 @@ function room(stuck){let setup=!LS.ds_name;document.documentElement.dataset.them
    $('ogo').onclick=go;$('onot').onclick=end;if(lk){$('opw').onkeydown=e=>{if(e.key==='Enter')go()};$('opw').focus()}};
   if(read)OLD.run(state,'',read).then(r=>done(r.added),e=>ask(nerr(e)));else ask('')})}
  async function finish(state,did,email){eyes(0);ml.classList.remove('sad');if(did){const e=$('cpe');if(e){e.style.color='#2a7a45';e.textContent='Connected'+(email?' as '+email:'')+'.'}await sleep(calm?30:900)}
-  d.classList.add('enter');await sleep(calm?30:800);window.__DS_STATE=state;pend=state;try{LS.ds_cache=JSON.stringify(state)}catch(_){}pushState();start(did||gsConnected)}
+  d.classList.add('enter');await sleep(calm?30:800);window.__DS_STATE=state;pend=state;ready=true;try{LS.ds_cache=JSON.stringify(state)}catch(_){}pushState();start(did||gsConnected)}
  async function showConnect(state,gs){const cp=$('cp'),gb=$('gb'),cf=$('cf'),err=$('cpe');cp.classList.add('on');const needNative=NATIVE()&&!gs.configured;let needWeb=false,cfg={};
   if(!NATIVE()){cfg=await getCfg();needWeb=!(state.cfg.gid||cfg.webClientId)}
   if(needNative){cf.innerHTML='<input id="gdid" placeholder="Desktop client ID" autocomplete="off" spellcheck="false"><input id="gsec" type="password" placeholder="Client secret" autocomplete="off">';cf.hidden=false}
@@ -519,13 +528,15 @@ V.link=m=>{const c=S.cfg,nat=!!window.dsNative,ready=nat?!!c.gmKeys:!!webId(),fi
 async function oldGo(){const b=$('#oldgo'),i=$('#oldpw');if(b.disabled)return;b.disabled=true;b.textContent='Importing...';try{const n=(await DSOLD.run(S,i?i.value:'')).added;toast(n?n+(n===1?' task':' tasks')+' imported':'Your account already has these tasks');render()}catch(e){toast(e.message);b.disabled=false;b.textContent='Import'}}
 function oldDel(){if(!confirm('Delete the old copy from this browser? Your account keeps the imported tasks.'))return;DSOLD.drop();render();toast('Old copy deleted')}
 async function changePw(){const b=$('#pwgo'),f=['#pwc','#pwn','#pwn2'].map($);if(b.disabled)return;b.disabled=true;try{await DSLOCK.change(...f.map(x=>x.value));f.forEach(x=>x.value='');toast('Password changed')}catch(e){toast(nerr(e))}b.disabled=false}
-function autoSync(){if(!(window.dsNative&&S.cfg.gmOk)||Date.now()-(S.cfg.al||0)<84e4)return;S.cfg.al=Date.now();save();syncGmail(1)}
-if(window.dsNative)dsNative.gmailStatus().then(s=>{S.cfg.gmOk=s.connected?1:0;S.cfg.gmEmail=s.email||S.cfg.gmEmail||'';S.cfg.gmKeys=s.configured?1:0;save();if(tab==='link')render()}).catch(()=>{});
+function autoSync(){if(!DSLOCK.ready()||!(window.dsNative&&S.cfg.gmOk)||Date.now()-(S.cfg.al||0)<84e4)return;S.cfg.al=Date.now();save();syncGmail(1)}
+// runs once the server's copy is in, so reminders and Gmail never work from an old list
+function onReady(){tick();autoSync();
+ if(window.dsNative)dsNative.gmailStatus().then(s=>{S.cfg.gmOk=s.connected?1:0;S.cfg.gmEmail=s.email||S.cfg.gmEmail||'';S.cfg.gmKeys=s.configured?1:0;save();if(tab==='link')render()}).catch(()=>{});}
 setInterval(autoSync,9e5);
 async function askN(){if(!('Notification' in window))return toast('Add to Home Screen first, then open from there');toast((await Notification.requestPermission())==='granted'?'Reminders on':'Reminders blocked')}
 async function ping(title,body){if(!('Notification' in window)||Notification.permission!=='granted')return toast(title);
  try{new Notification(title,{body,icon:'icon-192.png'})}catch(e){toast(title)}}
-function tick(){const n=Date.now();let ch=0;S.tasks.forEach(k=>{if(k.st!=='todo'||k.nf||!k.due)return;
+function tick(){if(!DSLOCK.ready())return;const n=Date.now();let ch=0;S.tasks.forEach(k=>{if(k.st!=='todo'||k.nf||!k.due)return;
  if(n>=startBy(k)){k.nf=1;ch=1;ping((n>new Date(k.due)?'Overdue: ':'Start now: ')+k.t,`${k.est} min needed, due ${fmt(k.due)}`)}});if(ch)save();if(ch||tab==='home'&&!document.activeElement.closest('.add,.gr'))render()}
-setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSync()});document.addEventListener('visibilitychange',tick);render();tick();autoSync();
+setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSync()});document.addEventListener('visibilitychange',tick);render();if(DSLOCK.ready())onReady();
 </script></body></html>

@@ -18,12 +18,16 @@ async function pbkdf2(pw, saltB64, iter) {
 function safeEq(a, b) { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
 function rid(n, pre) { const u = new Uint8Array(n); crypto.getRandomValues(u); return (pre || '') + b64(u).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); }
 async function cfg(env, k) { const r = await env.DB.prepare('SELECT v FROM config WHERE k=?').bind(k).first(); return r ? r.v : null; }
-async function auth(env, req) {
-  const h = req.headers.get('Authorization') || '';
-  const m = h.match(/^Bearer\s+(.+)$/i); if (!m) return null;
-  const s = await env.DB.prepare('SELECT user_id,expires_at FROM sessions WHERE token=?').bind(m[1]).first();
-  if (!s || s.expires_at < Date.now()) return null;
-  return await env.DB.prepare('SELECT u.*, t.user_id IS NOT NULL AS temp FROM users u LEFT JOIN temp_passwords t ON t.user_id=u.id WHERE u.id=?').bind(s.user_id).first();
+// One trip to the database: it can be on another continent, so every extra query is felt.
+async function auth(env, req, withData) {
+  const m = (req.headers.get('Authorization') || '').match(/^Bearer\s+(.+)$/i); if (!m) return null;
+  return await env.DB.prepare(`SELECT u.*, t.user_id IS NOT NULL AS temp${withData ? ', d.data' : ''} FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN temp_passwords t ON t.user_id=u.id${withData ? ' LEFT JOIN state d ON d.user_id=u.id' : ''} WHERE s.token=? AND s.expires_at>=?`).bind(m[1], Date.now()).first();
+}
+// Notes when someone was last here, at most every 5 minutes and without making them wait.
+async function seen(env, ctx, me) {
+  const now = Date.now(); if (now - (me.last_active || 0) < 5 * 60e3) return;
+  const p = env.DB.prepare('UPDATE users SET last_active=? WHERE id=?').bind(now, me.id).run();
+  if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;
 }
 const text = v => typeof v === 'string' ? v : '';
 async function newHash(env, pw) {
@@ -93,7 +97,7 @@ export default {
     await env.DB.prepare('DELETE FROM limits WHERE until<=?').bind(Date.now()).run();
     await env.DB.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(Date.now()).run();
   },
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const p = url.pathname.replace(/\/+$/, '') || '/';
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
@@ -145,7 +149,7 @@ export default {
         const temp = await env.DB.prepare('SELECT 1 AS y FROM temp_passwords WHERE user_id=?').bind(u.id).first();
         return j({ token: tk, mustChange: !!temp, user: { id: u.id, name: u.name, role: u.role } });
       }
-      const me = await auth(env, req);
+      const me = await auth(env, req, p === '/api/state' && req.method === 'GET');
       if (!me) return err(401, 'Please sign in again.');
       if (p === '/api/logout' && req.method === 'POST') {
         const t = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
@@ -171,10 +175,8 @@ export default {
       }
       if (me.temp) return err(403, 'Choose your own password first. Reload the page and sign in.');
       if (p === '/api/state' && req.method === 'GET') {
-        const now = Date.now();
-        await env.DB.prepare('UPDATE users SET last_active=? WHERE id=?').bind(now, me.id).run();
-        const s = await env.DB.prepare('SELECT data FROM state WHERE user_id=?').bind(me.id).first();
-        return j({ data: s ? s.data : '{}', user: { id: me.id, name: me.name, role: me.role } }); // who it is comes along, so opening the page takes one request
+        await seen(env, ctx, me);
+        return j({ data: me.data || '{}', user: { id: me.id, name: me.name, role: me.role } }); // who it is comes along, so opening the page takes one request
       }
       if (p === '/api/state' && req.method === 'PUT') {
         const b = await req.json().catch(() => ({}));
@@ -182,7 +184,7 @@ export default {
         if (data.length > MAX_STATE) return err(413, 'Too much data.');
         const now = Date.now();
         await env.DB.prepare('INSERT INTO state(user_id,data,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at').bind(me.id, data, now).run();
-        await env.DB.prepare('UPDATE users SET last_active=? WHERE id=?').bind(now, me.id).run();
+        await seen(env, ctx, me);
         return j({ ok: true });
       }
       if (p.indexOf('/api/admin/') === 0) {
