@@ -90,7 +90,7 @@ main>p:has(>button){background:none;border:0;backdrop-filter:none;padding:0}main
 .pri{background:linear-gradient(120deg,var(--pc),var(--pk));color:#10101B;font:400 17px var(--d);letter-spacing:.06em;text-transform:uppercase;padding:11px 22px}
 .xl{font-size:22px;padding:14px 28px;margin-top:12px}.sec,.ghost,.seg button,nav button{font-family:var(--d);font-weight:400;letter-spacing:.05em;text-transform:uppercase}
 .ghost,.seg{background:var(--sf)}.seg button.on{background:var(--pv);color:#fff;box-shadow:none}
-.wk .d.on{background:var(--pv);color:#fff}.wk .d.on small{color:#fff;opacity:1}.wk .d b{font:400 24px var(--d)}.wk .d i{background:var(--pc)}[data-theme=dark] .mc{--sf2:#10101B}@media(min-width:641px){.mc h2{font-size:26px}}.mday b,.mh .ghost{font-family:var(--f)}
+.wk .d.on{background:var(--pv);color:#fff}.wk .d.on small{color:#fff;opacity:1}.wk .d.on.today b{color:inherit}.wk .d b{font:400 24px var(--d)}.wk .d i{background:var(--pc)}[data-theme=dark] .mc{--sf2:#10101B}@media(min-width:641px){.mc h2{font-size:26px}}.mday b,.mh .ghost{font-family:var(--f)}
 nav{background:var(--sf);width:min(560px,calc(100% - 28px));border-radius:30px}nav button{font-size:17px;letter-spacing:.06em}nav button.on{color:#fff}
 #pill{background:linear-gradient(120deg,var(--pv),#c04cd0);border-radius:24px}
 #fab{background:linear-gradient(135deg,var(--pc),var(--pk));color:#10101B;box-shadow:0 8px 28px -4px var(--pk)}
@@ -134,6 +134,29 @@ nav{background:var(--sf);width:min(560px,calc(100% - 28px));border-radius:30px}n
 [data-theme=artwork] nav{box-shadow:0 0 0 5px var(--sf),0 0 0 8px var(--fc)!important}
 [data-theme=artwork] :is(h1,.nums>div:first-child b){background:linear-gradient(100deg,#7257FF,#FF4F87,#FF7043,#7257FF);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sh 7s linear infinite}@keyframes sh{to{background-position:300% 0}}
 [data-theme=artwork] .xl{animation:bob 3.2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-4px) rotate(-1.2deg)}}
+/* GLASS: clear edges that bend the background, a frosted middle so text stays readable */
+[data-theme=glass]{--f2:"Bricolage Grotesque",system-ui,"Noto Sans TC",sans-serif;--bg:#d9d3ee;--sf:rgba(255,255,255,.7);--ink:#14121f;--mut:#2c283d;--hair:rgba(20,18,31,.2);--soft:rgba(255,255,255,.5);--ac:#651e02;--onA:#fff;--red:#84052a;--green:#5b41e0;--pv:#301b98;
+ --rim:inset 0 0 0 1px rgba(255,255,255,.6),inset 2px 2px 2px -1px #fff,inset -2px -2px 2px -1px rgba(255,255,255,.9),inset 0 10px 16px -10px rgba(255,255,255,.95),inset 0 -12px 18px -12px rgba(255,255,255,.75),inset 0 0 0 5px rgba(255,255,255,.1);--drop:0 18px 40px -12px rgba(20,12,50,.55),0 3px 8px rgba(20,12,50,.2)}
+[data-theme=glass] :is(h1,h2,.nums b,.wk .d b,.brand,.kick,.pri,.sec,.ghost,.seg button,nav button){font-family:var(--f2);text-transform:none;letter-spacing:-.01em;font-weight:650}
+[data-theme=glass] h1{font-weight:700;font-size:clamp(40px,6vw,74px);line-height:1;letter-spacing:-.035em}[data-theme=glass] h2{font-weight:700;letter-spacing:-.02em}[data-theme=glass] .nums b{font-weight:700;letter-spacing:-.05em}[data-theme=glass] :is(.brand,.kick){letter-spacing:.02em;font-size:13px;color:var(--pv)}
+[data-theme=glass] :is(.tl,.list,.pn,.cc,#arena,.ht,.ch,main>p:not(:has(>button)),main>.add,main>.ln,header>div:first-child,h2:not(.cc h2,.sheet h2),.sheet){position:relative;isolation:isolate;background:linear-gradient(118deg,rgba(255,255,255,.42),rgba(255,255,255,.06) 24%,rgba(255,255,255,.06) 74%,rgba(255,255,255,.34))!important;border:0!important;-webkit-backdrop-filter:blur(3px) saturate(1.35);backdrop-filter:blur(3px) var(--lens,) saturate(1.35)!important;box-shadow:var(--rim),var(--drop)!important}
+[data-theme=glass] :is(.tl,.list,.pn,.cc,#arena,.ht,.ch,main>p:not(:has(>button)),main>.add,main>.ln,header>div:first-child,h2:not(.cc h2,.sheet h2),.sheet):before{content:"";position:absolute;inset:13px;z-index:-1;border-radius:inherit;background:rgba(255,255,255,.65);filter:blur(9px);pointer-events:none}
+[data-theme=glass] .sheet{position:absolute!important}[data-theme=glass] #main .ch{background:rgba(255,255,255,.8)!important}[data-theme=glass] .grid{background:rgba(255,255,255,.8)!important;border:0!important;box-shadow:var(--rim),var(--drop)!important;backdrop-filter:blur(14px) saturate(1.35)}
+[data-theme=glass] :is(nav,.tools>.ghost,.tools .seg,.wk .d,.wk .nv){background:linear-gradient(rgba(255,255,255,.62),rgba(255,255,255,.34) 45%,rgba(255,255,255,.5));border:0;-webkit-backdrop-filter:blur(4px) saturate(1.5);backdrop-filter:blur(4px) var(--lens,) saturate(1.5);box-shadow:var(--rim),var(--drop)}
+[data-theme=glass] :is(#orb span,#scn){background:linear-gradient(rgba(255,255,255,.62),rgba(255,255,255,.34) 45%,rgba(255,255,255,.5));border:0;-webkit-backdrop-filter:blur(4px) saturate(1.5);backdrop-filter:blur(4px) var(--lens,) saturate(1.5);box-shadow:var(--rim),var(--drop)}
+[data-theme=glass] :is(nav button,.seg button){color:var(--ink)}[data-theme=glass] nav button.on{color:var(--ink)}
+[data-theme=glass] :is(#pill,.seg button.on,.wk .d.on){background:rgba(255,255,255,.82);color:var(--ink);box-shadow:inset 0 0 0 1px #fff,0 3px 10px rgba(20,12,50,.24)}[data-theme=glass] #main .wk .d.on{background:rgba(255,255,255,.9);box-shadow:inset 0 0 0 2.5px var(--pv),0 3px 10px rgba(20,12,50,.24)}[data-theme=glass] .wk .d.on small{color:var(--mut)}[data-theme=glass] .wk .d.today b{color:var(--ac)}
+[data-theme=glass] :is(.pri,#fab){background:linear-gradient(rgba(98,76,230,.8),rgba(52,30,180,.8) 48%,rgba(66,42,205,.8));color:#fff;border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 1px 1.5px 1px rgba(255,255,255,.75),0 8px 20px -8px rgba(40,20,140,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+[data-theme=glass] :is(input,select,.sec,.mh .ghost){background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(20,18,31,.16)}[data-theme=glass] #main .gr input:not(:focus){background:none;box-shadow:none}[data-theme=glass] :is(input,select):focus{border-color:var(--pv)}
+[data-theme=glass] .mg{gap:5px;border:0}[data-theme=glass] .mg .w{border:0}[data-theme=glass] #main .mday{border:0;border-radius:14px;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.12) 50%,rgba(255,255,255,.3));box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),inset 1px 1.5px 1px #fff,0 2px 6px rgba(20,12,50,.16)}
+[data-theme=glass] #main .mday:hover{background:rgba(255,255,255,.6)}[data-theme=glass] #main .mday.out{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}[data-theme=glass] #main .mday.sel{background:rgba(255,255,255,.72);box-shadow:inset 0 0 0 2.5px var(--pv),inset 2px 4px 3px -1px #fff,0 6px 14px -4px rgba(20,12,50,.45)}
+[data-theme=glass] .ck{border:0;background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.35));box-shadow:inset 0 0 0 1.5px var(--mut),inset 2px 2px 2px -1px #fff,0 1px 3px rgba(20,12,50,.25)}[data-theme=glass] .dn .ck{background:linear-gradient(rgba(98,76,230,.95),rgba(52,30,180,.95));box-shadow:inset 1px 1.5px 1px rgba(255,255,255,.7)}
+[data-theme=glass] #orb:before,[data-theme=glass] #orb:after{content:"";position:absolute;inset:9%;border-radius:50%}
+[data-theme=glass] #orb:before{background:linear-gradient(to top,rgba(24,190,214,.72) calc(var(--p,0)*86%),rgba(255,255,255,.75) calc(var(--p,0)*86% + 1px),rgba(255,255,255,.05) calc(var(--p,0)*86% + 5px));-webkit-backdrop-filter:blur(1px) saturate(1.3);backdrop-filter:var(--lens,) blur(1.6px) saturate(1.3);box-shadow:0 34px 60px -20px rgba(20,12,50,.65);transition:background .3s}
+[data-theme=glass] #orb:after{background:radial-gradient(ellipse 34% 20% at 34% 20%,rgba(255,255,255,.95),transparent),radial-gradient(circle at 50% 50%,transparent 58%,rgba(255,255,255,.55) 70%),radial-gradient(ellipse 40% 12% at 62% 92%,rgba(255,255,255,.7),transparent);box-shadow:var(--rim)}[data-theme=glass] #orb span{z-index:1}[data-theme=glass] .mt{border-radius:6px}[data-theme=glass] :is(.blk,.chip){box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+[data-theme=glass] #toast{background:rgba(20,18,31,.88);color:#fff}[data-theme=glass] :focus-visible{outline-color:var(--pv)}[data-theme=glass] .scrim{background:rgba(20,18,31,.35)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){[data-theme=glass] :is(:is(.tl,.list,.pn,.cc,#arena,.ht,.ch,main>p:not(:has(>button)),main>.add,main>.ln,header>div:first-child,h2:not(.cc h2,.sheet h2),.sheet),nav,.tools>.ghost,.tools .seg,.wk .d){background:rgba(248,246,255,.93)!important}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){[data-theme=glass] :is(:is(.tl,.list,.pn,.cc,#arena,.ht,.ch,main>p:not(:has(>button)),main>.add,main>.ln,header>div:first-child,h2:not(.cc h2,.sheet h2),.sheet),.grid,nav,.tools>.ghost,.tools .seg,.wk .d,#scn){background:#f8f6ff!important;backdrop-filter:none!important}}
 @media(max-width:820px){.hero{grid-template-columns:1fr}#scn{display:none}.grid{border:0!important;box-shadow:none!important}}
 `;
 document.head.insertAdjacentHTML('beforeend','<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..800&family=JetBrains+Mono:wght@400..700&display=swap">');
@@ -148,11 +171,11 @@ if(gl){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compi
  if(gl.getProgramParameter(p,gl.LINK_STATUS)){ok=1;gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  const a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);'R M T P K D X H Q Z A B C O'.split(' ').forEach(n=>U[n]=gl.getUniformLocation(p,n))}}
 // On a computer that stays too slow to keep up, the background is drawn with fewer pixels so it still moves and clicks still answer.
-let ql=1,ft=[],bad=0;const born=performance.now(),slow=ms=>{if(performance.now()-born<1000||ql<.4||ft.push(ms)<10)return;ft.sort((a,b)=>a-b);bad=ft[5]>40?bad+1:0;if(bad>2){bad=0;ql*=.6;dpr=Math.min(devicePixelRatio||1,1.5)*ql;g.width=innerWidth*dpr;g.height=innerHeight*dpr;ok&&gl.viewport(0,0,g.width,g.height)}ft=[]};
+let ql=1,ft=[],bad=0;const born=performance.now(),slow=ms=>{if(performance.now()-born<1000||ql<.4||ft.push(ms)<10)return;ft.sort((a,b)=>a-b);bad=ft[5]>40?bad+1:0;if(bad>2){bad=0;if(ql<.7)unbend();ql*=.6;dpr=Math.min(devicePixelRatio||1,1.5)*ql;g.width=innerWidth*dpr;g.height=innerHeight*dpr;ok&&gl.viewport(0,0,g.width,g.height)}ft=[]};
 const rs=()=>{dpr=Math.min(devicePixelRatio||1,1.5)*ql;g.width=innerWidth*dpr;g.height=innerHeight*dpr;fx.width=innerWidth;fx.height=innerHeight;br.width=innerWidth;br.height=innerHeight;ok&&gl.viewport(0,0,g.width,g.height)};rs();
 addEventListener('resize',rs);addEventListener('pointermove',e=>{m.tx=e.clientX;m.ty=e.clientY;if(RM||!aw())return;const d=Math.hypot(e.clientX-lx,e.clientY-ly);
  if(d>12){db.push({x:e.clientX,y:e.clientY,r:(9+Math.random()*16)*(dn?1.8:1),c:DC[dbi++%6],l:1.2,t:0,a:Math.atan2(e.clientY-ly,e.clientX-lx)});lx=e.clientX;ly=e.clientY;if(db.length>380)db.shift()}});addEventListener('pointerdown',()=>dn=1);addEventListener('pointerup',()=>dn=0);
-const aw=()=>document.documentElement.dataset.theme==='artwork',DC=['#7257FF','#FF4F87','#FF7043','#35D9E8','#C5F467','#1c1233'];
+const glass=()=>document.documentElement.dataset.theme==='glass',aw=()=>document.documentElement.dataset.theme==='artwork',DC=['#7257FF','#FF4F87','#FF7043','#35D9E8','#C5F467','#1c1233'];
 function paint(x,y,big){const cs=DC.concat(['#F7F2FF']);fd=110;
  for(let i=0;i<(big?230:95);i++){const a=Math.random()*6.283,s=250+Math.random()*(big?1200:700);ps.push({x,y,ox:x,oy:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-380,r:2+Math.random()*(big?9:6),c:cs[i%7],l:1,q:0,v:0,a:1})}
  rg.push({x,y,r:0,l:1,big,a:1,s:Math.random()*6});if(big)setTimeout(()=>rg.push({x,y,r:0,l:1,big,a:1,s:Math.random()*6}),160)}
@@ -168,11 +191,11 @@ function frame(now){requestAnimationFrame(frame);if(document.hidden||document.ge
  slow(now-t0);
  const dt=Math.min((now-t0)/1e3,.05),e=1-Math.pow(.001,dt);t0=now;T+=dt*(RM?.05:1);
  m.x+=(m.tx-m.x)*e*.6;m.y+=(m.ty-m.y)*e*.6;Pc+=(Pt-Pc)*e*.5;pulse*=Math.pow(.03,dt);K*=Math.pow(.03,dt);eg.h=Math.max(0,eg.h-dt);eg.x=Math.max(0,eg.x-dt);
- Hh+=((eg.h>0?1:0)-Hh)*e;Xx+=((dn||eg.x>0?1:0)-Xx)*e;Dd+=((document.documentElement.dataset.theme==='dark'?1:0)-Dd)*e;Zz+=((aw()?1:0)-Zz)*e;
+ Hh+=((eg.h>0?1:0)-Hh)*e;Xx+=((dn||eg.x>0?1:0)-Xx)*e;Dd+=((document.documentElement.dataset.theme==='dark'?1:0)-Dd)*e;Zz+=((aw()||glass()?1:0)-Zz)*e;
  if(aw()){M.style.transform=`perspective(1600px) rotateX(${(-(m.y/innerHeight-.5)*1.4).toFixed(2)}deg) rotateY(${((m.x/innerWidth-.5)*1.8).toFixed(2)}deg)`;tl=1}else if(tl){M.style.transform='';tl=0}Qq+=(Math.max(SC.indexOf(tab),0)*.35-Qq)*e*.5;
  const pal=(PAL[tab]||'vpy').split('');if(flip)pal.reverse();pal.forEach((k,i)=>{const c=rgb(CO[k]);for(let j=0;j<3;j++)cur[i][j]+=(c[j]-cur[i][j])*e*.7});
  if(ok){const o=$('#orb');let O=[0,0,0,0];
-  if(o&&tab==='home'){const b=o.getBoundingClientRect(),r=b.width/2*(.6+.4*Pc)*(1+.12*pulse+.015*Math.sin(T*1.7));O=[(b.left+b.width/2)*dpr,(innerHeight-b.top-b.height/2)*dpr,r*dpr,0]}
+  if(o&&glass()){o.style.setProperty('--p',Pc.toFixed(3))}else if(o&&tab==='home'){const b=o.getBoundingClientRect(),r=b.width/2*(.6+.4*Pc)*(1+.12*pulse+.015*Math.sin(T*1.7));O=[(b.left+b.width/2)*dpr,(innerHeight-b.top-b.height/2)*dpr,r*dpr,0]}
   gl.uniform2f(U.R,g.width,g.height);gl.uniform2f(U.M,m.x*dpr,(innerHeight-m.y)*dpr);
   [['T',T],['P',Pc],['K',K],['D',Dd],['X',Xx],['H',Hh],['Q',Qq],['Z',Zz]].forEach(([n,v])=>gl.uniform1f(U[n],v));
   gl.uniform3fv(U.A,cur[0]);gl.uniform3fv(U.B,cur[1]);gl.uniform3fv(U.C,cur[2]);gl.uniform4fv(U.O,O);gl.drawArrays(gl.TRIANGLES,0,3)}
@@ -190,10 +213,24 @@ const hero=()=>{const now=new Date(),o=S.tasks.filter(k=>k.st==='todo'&&k.due),o
 function celebrate(){const b=document.querySelector('.ck.just'),r=b?b.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0},n=new Date(),
  td=S.tasks.filter(k=>k.st!=='inbox'&&k.due&&same(k.due,n)),all=td.length&&td.every(k=>k.st==='done'),ds=S.tasks.filter(k=>k.doneAt).map(k=>k.doneAt).sort((a,b)=>b-a);
  let sk=1;while(sk<ds.length&&ds[sk-1]-ds[sk]<27e5)sk++;const ms=all||sk%5===0;burst(r.left+r.width/2,r.top+r.height/2,ms);pulse=1;K=ms?1:.35;if(ms)toast(all?'Everything due today is done ✦':sk+' in a row ✦')}
+// Bends the background along the edge of each glass panel, like a thick pane. Only Chrome and Edge can do this; other browsers show the same glass without the bend.
+let bend=!!window.chrome||/Chrom(e|ium)\//.test(navigator.userAgent),NSV='http://www.w3.org/2000/svg',lenses=new Map();let defs=null,lt=0;
+function lensFor(w,h,rad,edge=34){const key=w+'x'+h+'x'+rad;if(lenses.has(key))return lenses.get(key);
+ if(!defs){defs=document.createElementNS(NSV,'svg');defs.setAttribute('width',0);defs.setAttribute('height',0);defs.style.position='absolute';defs.setAttribute('aria-hidden','true');document.body.append(defs)}
+ if(lenses.size>40){lenses.clear();defs.replaceChildren()}
+ const q=2,W=Math.ceil(w/q),H=Math.ceil(h/q),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),im=x.createImageData(W,H),bez=Math.min(edge,h/2.2),R=Math.min(rad,w/2,h/2);
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){const px=(i+.5)*q-w/2,py=(j+.5)*q-h/2,ax=Math.abs(px)-(w/2-R),ay=Math.abs(py)-(h/2-R),l=Math.hypot(Math.max(ax,0),Math.max(ay,0)),d=R-l-Math.min(Math.max(ax,ay),0),k=d<bez?Math.pow(1-Math.max(d,0)/bez,2):0;
+  let nx=0,ny=0;if(k){if(ax>0&&ay>0){nx=ax/l;ny=ay/l}else if(ax>ay)nx=1;else ny=1;nx*=Math.sign(px);ny*=Math.sign(py)}const o=(j*W+i)*4;im.data[o]=128-nx*k*127;im.data[o+1]=128-ny*k*127;im.data[o+2]=128;im.data[o+3]=255}
+ x.putImageData(im,0,0);const id='lens'+lenses.size+'-'+(lt++),f=document.createElementNS(NSV,'filter');for(const[a,v]of Object.entries({id,filterUnits:'userSpaceOnUse',x:0,y:0,width:w,height:h,'color-interpolation-filters':'sRGB'}))f.setAttribute(a,v);
+ f.innerHTML=`<feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${Math.round(bez*2.6)}" xChannelSelector="R" yChannelSelector="G"/>`;defs.append(f);const u=`url(#${id})`;lenses.set(key,u);return u}
+function lens(){if(!bend||!glass())return;document.querySelectorAll('nav,.tools .seg,.cc,.ht,.tl,.pn,.sheet,header>div:first-child').forEach(e=>{const w=e.offsetWidth,h=e.offsetHeight;if(w>20&&h>20&&h<1600)e.style.setProperty('--lens',lensFor(w,h,Math.round(parseFloat(getComputedStyle(e).borderTopLeftRadius)||0)))});const o=$('#orb');if(o){const w=Math.round(o.offsetWidth*.82);if(w>20)o.style.setProperty('--lens',lensFor(w,w,w/2,w/2.2))}}
+// still slow with a simpler background: keep the glass, drop the bend
+function unbend(){if(!bend||!glass())return;bend=false;document.querySelectorAll('[style*="--lens"]').forEach(e=>e.style.removeProperty('--lens'))}
+let lz=0;addEventListener('resize',()=>{clearTimeout(lz);lz=setTimeout(lens,150)});if(document.fonts)document.fonts.ready.then(lens);
 const _r=render,M=$('#main');
 render=()=>{const j=JD;_r();if(tab==='home')M.insertAdjacentHTML('afterbegin',hero());
  if(tab!==last){last=tab;K=1;M.classList.add('fly');curtain()}
- const sg=$('#th');if(sg)sg.insertAdjacentHTML('beforeend',`<button class="${aw()?'on':''}" onclick="setTheme('artwork')">Artwork</button>`);
+ const sg=$('#th');if(sg)sg.insertAdjacentHTML('beforeend',`<button class="${aw()?'on':''}" onclick="setTheme('artwork')">Artwork</button><button class="${glass()?'on':''}" onclick="setTheme('glass')">Glass</button>`);lens();
  const ab=document.querySelector('.tools .ghost');if(ab){ab.textContent=tab==='link'?'← Home':'Accounts';ab.onclick=()=>go(tab==='link'?'home':'link')}
  $('#scn').textContent=String(Math.max(SC.indexOf(tab),0)+1).padStart(2,'0')+' / '+(tab==='link'?'Accounts':(TABS.find(x=>x[0]===tab)||[0,''])[1]).toUpperCase();
  if(j)celebrate()};

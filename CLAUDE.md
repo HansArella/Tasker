@@ -20,6 +20,8 @@ Task planner that turns Canvas assignment emails into tasks. Live site: https://
 
 `node tests/calendar.mjs` checks the calendar and every date: 96 months in a time zone with summer time, week start, midnight, adding, and how Canvas due dates are read (add a line there for every new email format).
 
+`node tests/glass.mjs` checks the Glass theme: measured text contrast, phones, browsers without the edge bend, and slow computers.
+
 The test files use different ports, so they can run at the same time.
 
 `node tests/import.mjs` checks the import of tasks saved by the old offline version. It creates its data with the real old page from commit `9eb7bbd`, so it needs full git history.
@@ -44,7 +46,7 @@ The test files use different ports, so they can run at the same time.
 - The database is in eastern North America and may be far from the users. Keep `GET /api/state` to one query.
 - The admin dashboard shares a page with the task app CSS. Use `a-` class names; generic ones like `.gh` or `.list` collide and vanish on phones.
 - Keep the Mona Lisa as drawn: short neck, small eyes and mouth, no lines above or under the eyes, visible hand. No brown backgrounds.
-- Keep the Artwork look. Avoid generic AI styling: stock gradients, glass cards, sparkle icons, emoji, buzzwords.
+- Keep the Artwork look. Avoid generic AI styling: stock gradients, glass cards, sparkle icons, emoji, buzzwords. The one exception is the Glass theme, which the owner asked for on purpose: real glass everywhere, only in that theme. Artwork stays the default.
 - UI text is English. When writing Chinese, use Traditional Chinese.
 - Ask questions in numbered rounds with a recommended answer before big design changes.
 - After code changes, update `HANDOFF.md` (Traditional Chinese, 4 short sections).

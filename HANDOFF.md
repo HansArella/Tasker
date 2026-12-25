@@ -25,6 +25,8 @@
 - `tests/quick.mjs`（30 項）：以上功能的測試。
 - `index.html`、`duesheet-skin.js`（分支 `claude/calendar`，**尚未上線**）：重做日曆。桌面版月曆與當日清單並排，格子內顯示任務名稱，當日清單顯示截止時間；新增 Today 按鈕、鍵盤操作、前後月份日期；每週起始日依地區設定；換月時當日清單跟著換；過午夜自動換到新的一天。修正 Canvas 信件日期：24 小時制、數字日期的 PM、「30 Dec」、「Wed, Dec 30」、中午、跨年，以及不存在的日期不再亂猜。更新後第一次檢查 Gmail 會重讀 90 天的信件以更正日期。任務表格輸入日期不再被打斷。
 - `tests/calendar.mjs`（65 項）：以上功能的測試。
+- `duesheet-skin.js`（分支 `claude/glass`，包含 `claude/calendar`，**尚未上線**）：新增 Glass 主題，全部以玻璃呈現（面板、按鈕、核取方塊、日曆格、首頁的球會隨完成進度注水）。Chrome 與 Edge 會折射背景邊緣，其他瀏覽器無折射但外觀相同；電腦太慢時自動關閉折射。Artwork 仍為預設。首頁「今天」的數字在 Artwork 改為白色，較易閱讀。
+- `tests/glass.mjs`（16 項）：以上功能的測試。
 - `google-config.json`：已填入 Web client ID，網站按一下即可選 Google 帳號。
 
 ## 已知 bug / 風險
