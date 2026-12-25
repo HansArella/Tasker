@@ -28,7 +28,7 @@ A blocked try gets `429` with the wait time. A correct sign-in is not counted. A
 - `GET /api/me`
 - `GET /api/state` → `{ data }` · `PUT /api/state` `{ data }`
 - `GET /api/admin/users` → list with done/overdue counts
-- `GET /api/admin/user/:id/state` → read-only view-as
+- `GET /api/admin/user/:id/state` → read-only view-as (students, or yourself; `403` for other admins)
 - `POST /api/admin/user/:id/reset` `{ newPassword }`
 - `DELETE /api/admin/user/:id`
 - `POST /api/admin/seal`

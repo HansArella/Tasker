@@ -154,6 +154,7 @@ export default {
           const target = await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(id).first();
           if (!target) return err(404, 'No such user.');
           if (sub === '/state' && req.method === 'GET') {
+            if (target.role === 'admin' && id !== me.id) return err(403, 'Only student tasks can be viewed.');
             const s = await env.DB.prepare('SELECT data FROM state WHERE user_id=?').bind(id).first();
             return j({ user: { id: target.id, name: target.name, role: target.role, email: target.email, last_active: target.last_active }, data: s ? s.data : '{}' });
           }

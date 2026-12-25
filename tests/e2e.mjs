@@ -27,7 +27,7 @@ async function fresh(){const c=await b.newContext({viewport:{width:1280,height:9
 let eidReset=false;
 {const {c,p}=await fresh();await p.goto(base);await p.waitForSelector('#ds-lock #nm');
  await p.click('#mode'); // switch to sign-in
- await p.waitForSelector('#p1');await p.fill('#nm',TEST_ADMIN);await p.fill('#p1',TEST_PW);await p.click('#go');
+ await p.waitForSelector('#p1');await p.fill('#nm',TEST_ADMIN);await p.fill('#p1',TEST_PW);await p.click('#go');await p.click('#cp.on #sk');await p.click('#adbtn');
  await p.waitForSelector('#adm',{timeout:9000});ok(true,'admin login -> admin dashboard');
  await p.waitForSelector('.a-card');
  const names=await p.$$eval('.a-card .a-top b',els=>els.map(e=>e.textContent));
@@ -51,7 +51,7 @@ let eidReset=false;
 {const {c,p}=await fresh();await p.goto(base);await p.waitForSelector('#ds-lock #nm');
  await p.waitForTimeout(500); // allow /api/public to reveal admin toggle
  ok(await p.$('#adtog')&&!(await p.$eval('#adtog',e=>e.hidden)),'“Create an admin account” offered when open');
- await p.click('#adtog');await p.fill('#nm','Teacher2');await p.fill('#p1','secret1');await p.fill('#p2','secret1');await p.fill('#acode',TEST_CODE);await p.click('#go');
+ await p.click('#adtog');await p.fill('#nm','Teacher2');await p.fill('#p1','secret1');await p.fill('#p2','secret1');await p.fill('#acode',TEST_CODE);await p.click('#go');await p.click('#cp.on #sk');await p.click('#adbtn');
  await p.waitForSelector('#adm',{timeout:9000}).then(()=>ok(true,'correct admin code -> admin dashboard')).catch(()=>ok(false,'admin code create'));
  await c.close();}
 // ---- 5. wrong admin code ----
