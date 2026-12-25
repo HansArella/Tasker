@@ -13,16 +13,18 @@
 - `tests/admin.mjs`：以上功能的測試（21 項通過），Google 以模擬方式測試。
 - `tests/import.mjs`：用真正的舊版頁面產生資料來測試匯入（34 項通過）。
 - `tests/limits.mjs`、`tests/harness.mjs`：錯誤次數限制的測試（32 項通過）。
-- `server/worker.js`、`server/schema.sql`（分支 `claude/security-fixes`，**尚未部署**）：使用者清單改由資料庫計算數量，單一異常帳號不再使後台失效；限制新帳號數量（同一網路每小時 40 個、全部每天 200 個）與輸入長度；每個帳號保留最新 10 個登入；重設密碼時同時進行的登入會失效；新增 `/api/password`；管理員重設的密碼為臨時密碼。新增 `temp_passwords` 資料表。
-- `index.html`（同一分支，**尚未上線**）：載入的任務先經 `tidy` 清理，避免執行惡意內容；只接受真正來自 instructure.com 的信件，驗證失敗的信件不能更改截止日期；過大的信件不再使頁面停住；Accounts 可更改密碼；管理員重設後須自選新密碼。
+- `server/worker.js`、`server/schema.sql`（**已於 2026-12-25 部署**）：使用者清單改由資料庫計算數量，單一異常帳號不再使後台失效；限制新帳號數量（同一網路每小時 40 個、全部每天 200 個）與輸入長度；每個帳號保留最新 10 個登入；重設密碼時同時進行的登入會失效；新增 `/api/password`；管理員重設的密碼為臨時密碼。新增 `temp_passwords` 資料表。
+- `index.html`（**已於 2026-12-25 上線**）：載入的任務先經 `tidy` 清理，避免執行惡意內容；只接受真正來自 instructure.com 的信件，驗證失敗的信件不能更改截止日期；過大的信件不再使頁面停住；Accounts 可更改密碼；管理員重設後須自選新密碼。
 - `README.md`：更正隱私說明（任務存在伺服器，管理員看得到）。
 - `tests/security.mjs`（49 項）、`tests/client.mjs`（27 項）：以上修正的測試。
 - `google-config.json`：已填入 Web client ID，網站按一下即可選 Google 帳號。
 
 ## 已知 bug / 風險
+- 2026-12-25 已封鎖建立新管理員（目前只有一個管理員 HansArella），登入畫面不再顯示該選項。若忘記該管理員的密碼，只能直接修改 D1 資料庫。
+- 日後部署時請先執行 `server/schema.sql`，再部署 `server/worker.js`，最後才推送網頁。
+- 分支 `claude/mac-app` 尚未合併，會把網頁複製到 `docs/`；合併前必須先納入本次的 `index.html` 修正。
 - 真正的 Google 登入尚未測試（自動測試使用模擬的 Google），需你在自己的瀏覽器確認。
 - 依你的決定，資料改為伺服器可讀（非端對端加密）：管理員與伺服器端看得到任務內容；密碼仍只存雜湊、永不可讀。
-- 2026-12-25 已依你的要求刪除資料庫所有帳號（只有一個管理員）。說「Done」之前，請先用管理員密碼重新建立管理員。
 - Google 網頁用戶端需把 `https://hansarella.github.io` 列為授權的 JavaScript 來源；專案若為測試模式，需把你的 Gmail 加入測試使用者。
 - 舊任務在匯入前只存在原本的瀏覽器，請勿清除瀏覽器資料；忘記舊密碼就無法救回。
 - 檔案被攤平在根目錄，需還原資料夾結構才能打包 Mac app。
@@ -30,14 +32,11 @@
 - 重新打包 Mac app 前，必須先修正 `main.js` 的安全問題（本次只修正網站與伺服器）。
 - 用新登入重新打包 Mac app 時，必須同時修正 Gmail：舊登入會提供加密金鑰，新登入沒有，Gmail 登入會無法儲存。已決定改用 macOS 鑰匙圈。
 - 2026-12-25 07:20 UTC 有另一個工作階段部署過不同版本的次數限制，已被取代；D1 留下未使用的 `tries` 資料表。同一時間請只用一個工作階段處理本專案。
-- 你說「Done」後，我會呼叫 `/api/admin/seal` 封鎖建立新管理員，並把「Create admin」從登入畫面移除。
 - 不要把管理員密碼或金鑰寫進這個公開 repo。
 
 ## 下一步
-- 上線順序：先在 D1 執行 `server/schema.sql`，再部署 `server/worker.js`，最後才合併到 `main`。順序錯誤會使登入失敗。
 - 請實測步驟 1：輸入一次錯誤密碼，再正常登入一次。
-- 用管理員密碼建立新的管理員帳號，匯入舊任務，並實測真正的 Google 連接。
+- 用管理員帳號匯入舊任務，並實測真正的 Google 連接。
 - 步驟 3：還原 `docs/`、`desktop/` 並打包 Mac app 1.5.0。
 - 你實測 https://hansarella.github.io/Tasker/ （更新後請用 Cmd+Shift+R）：學生註冊 → 進 App；點「I already have an account」以管理員身分登入 → 看後台。
 - 需要時用新 `index.html` 重新打包 Apple Silicon Mac app。
-- 你說「Done」→ 封鎖建立管理員並確認檔案中不再出現該選項。
