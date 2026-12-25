@@ -1,0 +1,25 @@
+# Due Sheet
+
+Task planner that turns Canvas assignment emails into tasks. Live site: https://hansarella.github.io/Tasker/ (GitHub Pages, served from the root of `main`, so a push to `main` goes live).
+
+## Files
+- `index.html`: the whole client. The first inline `<script>` is the login room, server sync and admin dashboard (`room`, `boot`, `adminApp`). The `text/plain` block `#ds-app` is the task app; it is only started after sign-in.
+- `duesheet-skin.js`: themes, including Artwork. The login page reads its background shader from here, so keep `const FS=` intact.
+- `google-config.json`: Google web client ID (public, not a secret).
+- `server/worker.js`, `server/schema.sql`: Cloudflare Worker `api` with D1 database `duesheet`. Pushing does NOT deploy it; deploy separately. See `server/README.md`.
+- `main.js`, `preload.js`, `prepare.js`, `package.json`: Electron Mac app (Apple Silicon). These were flattened to the root and expect `desktop/`, `desktop/scripts/`, `desktop/build/icon.icns` and `docs/`, so the build does not run until that layout is restored. The last packaged app is the older offline version.
+
+## Test
+`node tests/e2e.mjs` (Node 22+, `npm i -g playwright`, then `npx playwright install chromium`). It runs the real Worker code on in-memory SQLite and drives the real page. Also check the UI at 1440px and 390px.
+
+## Rules
+- This repo is public. Never commit passwords, the admin code, their hashes, or `google-desktop.json`.
+- Passwords are stored only as salted hashes and are never shown. Admins can reset them.
+- Gmail is read-only, only reads mail from instructure.com, and its tokens stay in the user's browser.
+- "View as" is read-only.
+- The admin dashboard shares a page with the task app CSS. Use `a-` class names; generic ones like `.gh` or `.list` collide and vanish on phones.
+- Keep the Mona Lisa as drawn: short neck, small eyes and mouth, no lines above or under the eyes, visible hand. No brown backgrounds.
+- Keep the Artwork look. Avoid generic AI styling: stock gradients, glass cards, sparkle icons, emoji, buzzwords.
+- UI text is English. When writing Chinese, use Traditional Chinese.
+- Ask questions in numbered rounds with a recommended answer before big design changes.
+- After code changes, update `HANDOFF.md` (Traditional Chinese, 4 short sections).
