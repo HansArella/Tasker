@@ -1,11 +1,10 @@
-// Limits on wrong passwords and wrong admin codes. Run: node tests/limits.mjs
-import { worker, env, db, TEST_ADMIN, TEST_PW, TEST_CODE } from './harness.mjs';
+// Limits on wrong passwords. Run: node tests/limits.mjs
+import { worker, env, db, TEST_ADMIN, TEST_PW } from './harness.mjs';
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log((c?'ok  ':'FAIL')+' '+m)};
 const MIN=60e3,HOUR=60*MIN,realNow=Date.now;let shift=0;Date.now=()=>realNow()+shift;
 const call=async(method,path,body,{ip='203.0.113.1',token}={})=>{const headers={'Content-Type':'application/json','CF-Connecting-IP':ip};if(token)headers.Authorization='Bearer '+token;
  const r=await worker.fetch(new Request('http://x'+path,{method,headers,body:body?JSON.stringify(body):undefined}),env);return{status:r.status,retry:r.headers.get('Retry-After'),...await r.json()}};
 const login=(name,password,ip)=>call('POST','/api/login',{name,password},{ip});
-let n=0;const admin=(adminCode,ip)=>call('POST','/api/signup',{name:'adm'+(++n),password:'secret1',adminCode},{ip});
 const wrong=async(times,name,ip)=>{let r;for(let i=0;i<times;i++)r=await login(name,'bad-pw',ip);return r};
 const clean=()=>{shift=0;db.exec('DELETE FROM limits')};
 const test=async(name,f)=>{try{clean();await f(m=>name+(m?': '+m:''))}catch(e){ok(false,name+' threw '+e.message)}};
@@ -32,14 +31,10 @@ await test('one name gets 30 wrong tries an hour across networks',async t=>{for(
  const r=await login('Ann','right-pw','192.0.2.1');ok(r.status===429&&r.error==='Too many wrong tries. Try again in 60 minutes.',t());shift=HOUR+2000;ok((await login('Ann','right-pw','192.0.2.1')).status===200,t('opens after an hour'))});
 await test('IPv6 addresses in one /64 count as one network',async t=>{for(let i=1;i<=5;i++)await login('Ann','x','2001:db8:1:2::'+i);
  ok((await login('Ann','right-pw','2001:db8:1:2:aaaa:bbbb:cccc:dddd')).status===429,t());ok((await login('Ann','right-pw','2001:db8:1:3::1')).status===200,t('another /64 is separate'))});
-await test('five wrong admin codes lock that network for an hour',async t=>{let r;for(let i=0;i<5;i++)r=await admin('nope');ok(r.status===403,t('fifth is a normal error'));
- r=await admin(TEST_CODE);ok(r.status===429&&r.error==='Too many wrong tries. Try again in 60 minutes.',t('right code refused'));
- ok((await call('POST','/api/signup',{name:'plain'+n,password:'secret1'})).status===200,t('student sign-up still works'));shift=HOUR+2000;ok((await admin(TEST_CODE)).status===200,t('opens after an hour'))});
-await test('20 wrong admin codes a day in total',async t=>{for(let i=0;i<20;i++)await admin('nope','198.51.100.'+i);const r=await admin(TEST_CODE,'192.0.2.1');ok(r.status===429&&r.error==='Too many wrong tries. Try again in 24 hours.',t())});
 await test('an admin reset clears the lock for that name only',async t=>{await wrong(5,'Ann');await wrong(5,'Bob');const {token}=await login(TEST_ADMIN,TEST_PW,'192.0.2.7');
  const id=db.prepare("SELECT id FROM users WHERE name='Ann'").get().id;await call('POST','/api/admin/user/'+id+'/reset',{newPassword:'fresh-pw'},{token});
  ok((await login('Ann','fresh-pw')).status===200,t());ok((await login('Bob','right-pw')).status===429,t('others stay locked'))});
-await test('no address or name is stored',async t=>{await wrong(1,'Ann','203.0.113.77');await admin('nope','203.0.113.77');const s=JSON.stringify(db.prepare('SELECT * FROM limits').all());ok(s.length>2&&!/203\.0|ann/i.test(s),t())});
+await test('no address or name is stored',async t=>{await wrong(1,'Ann','203.0.113.77');const s=JSON.stringify(db.prepare('SELECT * FROM limits').all());ok(s.length>2&&!/203\.0|ann/i.test(s),t())});
 await test('the hourly job deletes only finished rows',async t=>{await wrong(1,'Ann');shift=20*MIN;await wrong(1,'Bob');await worker.scheduled({},env,{});
  const rows=db.prepare('SELECT until FROM limits').all();ok(rows.length>0&&rows.every(r=>r.until>Date.now()),t());shift=3*HOUR;await worker.scheduled({},env,{});ok(db.prepare('SELECT COUNT(*) c FROM limits').get().c===0,t('empty later'))});
 console.log('\n'+pass+' passed, '+fail+' failed');process.exit(fail?1:0);

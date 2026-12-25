@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { root, worker, env } from './harness.mjs';
-export { TEST_ADMIN, TEST_PW, TEST_CODE } from './harness.mjs';
+export { TEST_ADMIN, TEST_PW, makeAdmin } from './harness.mjs';
 const API_PORT=+process.env.API_PORT||8777,WEB_PORT=+process.env.WEB_PORT||8099;
 // /old.html is the last page from before the server version, so tests can make real old data
 const old=()=>execSync('git show 9eb7bbd:index.html',{cwd:root,maxBuffer:1e8});
