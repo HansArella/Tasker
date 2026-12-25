@@ -65,22 +65,15 @@ nav button{flex:1;position:relative;z-index:1;padding:12px 0;font-weight:600;fon
 .gr,.gr:last-child{min-width:0;grid-template-columns:40px 1fr 1fr 70px 34px;grid-template-areas:"ck gt gt gt x" ". gc gc ge ." ". gd gd gd ." ". gs gs gf .";background:var(--sf);border:0;border-radius:18px;padding:8px 0;margin-bottom:8px}
 .gr .rn{display:none}.gr .ck{grid-area:ck}.gt{grid-area:gt;font-weight:700!important}.gc{grid-area:gc}.gd{grid-area:gd}.ge{grid-area:ge}.gs{grid-area:gs}.gs em{display:inline;font-style:normal}.gf{grid-area:gf;text-align:right}.gr .x{grid-area:x}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style><script>(()=>{const LS=localStorage,te=new TextEncoder(),td=new TextDecoder(),ITER=600000,NATIVE=()=>!!(window.dsNative&&dsNative.lockUnlock);
-let dataKey=null,fileHex='',pend=null,tm=0,tries=0,gsConnected=false;
-const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)},ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join('');
-const derive=async(pw,salt,iter)=>{const km=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},km,512))};
-const aes=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
-const seal=async(k,txt)=>{const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(txt))),o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return b64(o)};
-const open=async(k,s)=>{const u=ub64(s);return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12)))};
-const blank=()=>({tasks:[],cfg:{},best:0}),sleep=ms=>new Promise(r=>setTimeout(r,ms)),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,nm=s=>String(s||'').trim().toLowerCase(),esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),nerr=e=>String(e&&e.message||e).replace(/^Error invoking remote method '[^']+': (?:Error: )?/,'');
-async function setLock(pw,name){const old=LS.ds_lock?JSON.parse(LS.ds_lock):{},salt=crypto.getRandomValues(new Uint8Array(16)),bits=await derive(pw,salt,ITER),k=await aes(bits.slice(0,32));LS.ds_lock=JSON.stringify({v:2,name:name!==undefined?name:old.name,salt:b64(salt),iter:ITER,check:await seal(k,'ds-ok')});dataKey=k;fileHex=hex(bits.slice(32));return bits}
-async function check(pw){const L=JSON.parse(LS.ds_lock),bits=await derive(pw,ub64(L.salt),L.iter),k=await aes(bits.slice(0,32));try{if(await open(k,L.check)!=='ds-ok')return null}catch(e){return null}return{k,bits}}
-const flush=async()=>{if(tm){clearTimeout(tm);tm=0}if(pend&&dataKey){try{LS.ds_data=await seal(dataKey,JSON.stringify(pend))}catch(e){}}};
-const DSLOCK=window.DSLOCK={save(S){pend=S;if(!tm)tm=setTimeout(()=>{tm=0;flush()},40)},
- async lock(){await flush();try{if(NATIVE())await dsNative.lockLock()}catch(e){}dataKey=null;pend=null;location.reload()},
- getAuto(){return+LS.ds_autolock||0},autoLock(m){LS.ds_autolock=String(+m||0)},
- async change(cur,nw,conf){if(!(await check(cur)))return'The current password is wrong.';if(nw.length<6)return'Use at least 6 characters.';if(nw!==conf)return'The new passwords do not match.';
-  const old=fileHex,S0=pend||window.S;await setLock(nw);pend=S0;await flush();try{if(NATIVE())await dsNative.lockRekey(old,fileHex)}catch(e){}return null}};
+</style><script>(()=>{const LS=localStorage,API='https://api.duesheet.workers.dev',NATIVE=()=>!!(window.dsNative&&dsNative.gmailConnect);
+let TOK=LS.ds_tok||'',ME=null,pend=null,tm=0,dirty=false,gsConnected=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,nm=s=>String(s||'').trim().toLowerCase(),esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),nerr=e=>String(e&&e.message||e).replace(/^Error invoking remote method '[^']+': (?:Error: )?/,''),blank=()=>({tasks:[],cfg:{},best:0});
+async function api(method,path,body){let r;try{r=await fetch(API+path,{method,headers:Object.assign(TOK?{Authorization:'Bearer '+TOK}:{},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined})}catch(e){throw new Error('No connection to the server. Check your internet.')}let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j&&j.error)||('Server error '+r.status+'.'));return j}
+async function pushState(){if(!pend)return;try{await api('PUT','/api/state',{data:JSON.stringify(pend)});dirty=false}catch(e){dirty=true}}
+async function signOut(){try{if(TOK)await api('POST','/api/logout')}catch(e){}TOK='';for(const k of['ds_tok','ds_cache'])LS.removeItem(k);location.reload()}
+const DSLOCK=window.DSLOCK={save(S){pend=S;try{LS.ds_cache=JSON.stringify(S)}catch(e){}if(!tm)tm=setTimeout(()=>{tm=0;pushState()},700)},async lock(){await pushState();await signOut()},getAuto(){return+LS.ds_autolock||0},autoLock(m){LS.ds_autolock=String(+m||0)},async change(){return'Your password is reset by your admin, not here.'}};
+window.__DS_SIGNOUT=signOut;
+setInterval(()=>{if(dirty&&navigator.onLine)pushState()},8000);addEventListener('online',()=>{if(dirty)pushState()});
 const CSS=`#ds-lock{position:fixed;inset:0;z-index:2147483647;display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;gap:2vw;padding:3vh 3vw;background:#F7F2FF;color:#1c1233;font:16px/1.45 "Fraunces",Georgia,serif;overflow:hidden;--ink:#1c1233;--gold:#F2C94C;--gold2:#C9962B;--gold3:#F7D774}
 #ds-lock .bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}#ds-lock:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;mix-blend-mode:multiply;opacity:.16;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27160%27 height=%27160%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.8%27 numOctaves=%272%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix type=%27saturate%27 values=%270%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23n)%27/%3E%3C/svg%3E")}
 #ds-lock *{box-sizing:border-box}#ds-lock button{font:inherit;color:inherit;cursor:pointer}
@@ -200,26 +193,94 @@ async function artBg(d){try{const src=await(await fetch('duesheet-skin.js')).tex
  const f=now=>{if(!d.isConnected){removeEventListener('resize',rs);removeEventListener('pointermove',mv);const x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext();return}
   requestAnimationFrame(f);if(document.hidden){t0=now;return}const dt=Math.max(0,Math.min((now-t0)/1e3,.05)),e=1-Math.pow(.001,dt);t0=now;T+=dt*(calm?.05:1);m.x+=(m.tx-m.x)*e*.6;m.y+=(m.ty-m.y)*e*.6;
   gl.uniform2f(uR,cv.width,cv.height);gl.uniform2f(uM,m.x*dpr,(innerHeight-m.y)*dpr);gl.uniform1f(uT,T);gl.drawArrays(gl.TRIANGLES,0,3)};requestAnimationFrame(f)}catch(e){}}
-function ui(){const L=LS.ds_lock?JSON.parse(LS.ds_lock):null,setup=!L;document.body.style.overflow='hidden';document.documentElement.dataset.theme='artwork';
+const ADMCSS=`#adm{--ink:#1c1233;--bg:#F7F2FF;--sf:#FBF7FF;--gold:#F2C94C;--gold2:#C9962B;--mut:#5b4f7c;--red:#B0123F;position:fixed;inset:0;overflow:auto;background:var(--bg);color:var(--ink);font:15px/1.5 "Fraunces",Georgia,serif;z-index:2147483646}
+#adm .wrap{max-width:900px;margin:0 auto;padding:28px 20px 70px}
+#adm .ah{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+#adm .kick{margin:0;font:600 12px "JetBrains Mono",monospace;letter-spacing:.08em;color:var(--mut)}
+#adm h1{margin:0;font:italic 600 40px/1 "Fraunces",Georgia,serif;letter-spacing:-.02em}
+#adm .ab{display:flex;gap:8px;flex-wrap:wrap}
+#adm .meta{color:var(--mut);font-style:italic;margin:4px 0 20px;font-size:14px}
+#adm .list{display:grid;gap:14px}
+#adm .uc{background:var(--sf);border:2px solid var(--ink);border-radius:4px;box-shadow:6px 7px 0 var(--ink);padding:14px 16px}
+#adm .uc.adm{box-shadow:6px 7px 0 var(--gold2);border-color:var(--gold2)}
+#adm .uc-h{display:flex;align-items:center;gap:10px}#adm .uc-h b{font:italic 600 20px "Fraunces",Georgia,serif}
+#adm .tag{font:600 10px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;background:var(--gold);border:1.5px solid var(--ink);border-radius:999px;padding:2px 8px}
+#adm .uc-m{color:var(--mut);font:500 12px "JetBrains Mono",monospace;margin:2px 0 8px;word-break:break-all}
+#adm .uc-s{display:flex;flex-wrap:wrap;gap:4px 18px;font:500 13px "JetBrains Mono",monospace;color:var(--mut);margin-bottom:12px}
+#adm .uc-s b{color:var(--ink);font-weight:700}#adm .uc-s .od b{color:var(--red)}
+#adm .uc-b{display:flex;gap:8px;flex-wrap:wrap}
+#adm button{font:inherit;cursor:pointer}
+#adm .gh{font:italic 600 14px "Fraunces",Georgia,serif;background:var(--sf);color:var(--ink);border:2px solid var(--ink);border-radius:3px;padding:7px 14px;box-shadow:3px 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+#adm .gh:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+#adm .dg{font:italic 600 14px "Fraunces",Georgia,serif;background:var(--red);color:#fff;border:2px solid var(--ink);border-radius:3px;padding:7px 14px;box-shadow:3px 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+#adm .dg:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+#adm .load{color:var(--mut);font-style:italic;padding:30px 0}
+#adm-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 20px;border-radius:999px;font:italic 600 15px "Fraunces",Georgia,serif;opacity:0;transition:opacity .3s;z-index:2147483647;pointer-events:none}
+#adm-modal{position:fixed;inset:0;background:rgba(28,18,51,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:2147483647}
+#adm-modal .mbx{background:var(--bg);border:2px solid var(--ink);border-radius:5px;box-shadow:10px 12px 0 var(--ink);max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:18px 20px}
+#adm-modal .mh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+#adm-modal h2{margin:0;font:italic 600 26px "Fraunces",Georgia,serif}
+#adm-modal .ro{color:var(--mut);font-style:italic;font-size:13px;margin:8px 0 14px}
+#adm-modal h3{font:600 12px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:16px 0 6px;display:flex;gap:8px;align-items:center}
+#adm-modal h3 span{background:var(--ink);color:#fff;border-radius:999px;padding:0 7px;font-size:11px}
+#adm-modal .vt{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(28,18,51,.14);padding:8px 2px}
+#adm-modal .vt-t{font-weight:600}#adm-modal .vt-d{color:var(--mut);font:500 12px "JetBrains Mono",monospace;white-space:nowrap}
+#adm-modal .vt.dn .vt-t{text-decoration:line-through;color:var(--mut)}
+@media(max-width:560px){#adm h1{font-size:32px}#adm .ah{align-items:flex-start}}`;
+function panelInner(setup){return `<h1>Due Sheet</h1><p class="sub">${setup?'Create your account. One name, one password.':'Welcome back. Sign in to open your tasks.'}</p>
+ <div class="fld"><label for="nm">Name</label><input id="nm" autocomplete="username" spellcheck="false" placeholder="${setup?'Choose a name':'Your login name'}" value="${esc(LS.ds_name||'')}"></div>
+ <div class="fld"><label for="p1">Password</label><input id="p1" type="password" autocomplete="${setup?'new-password':'current-password'}" placeholder="${setup?'6+ characters':'Your password'}"><button class="eye" id="eye" type="button">show</button></div>
+ ${setup?`<div class="fld"><label for="p2">Repeat password</label><input id="p2" type="password" autocomplete="new-password"></div><div class="fld" id="adwrap" hidden><label for="acode">Admin code</label><input id="acode" type="password" autocomplete="off" placeholder="Required to create an admin"></div>`:''}
+ <button class="go" id="go" type="button">${setup?'Create account':'Open the door'}</button><div class="e" id="er" role="alert"></div>
+ ${setup?`<button class="fgt" id="adtog" type="button" hidden>Create an admin account</button>`:`<button class="fgt" id="fg" type="button">Forgot password?</button>`}
+ <button class="fgt" id="mode" type="button">${setup?'I already have an account':'New here? Create an account'}</button>`;}
+function ui(){document.body.style.overflow='hidden';
+ if(TOK){api('GET','/api/me').then(r=>{ME=r.user;if(ME.role==='admin')adminApp();else boot(true)}).catch(()=>{TOK='';LS.removeItem('ds_tok');room()});return}
+ room()}
+async function boot(sync){let data='{}';try{const r=await api('GET','/api/state');data=r.data||'{}';LS.ds_cache=data}catch(e){data=LS.ds_cache||'{}'}let s;try{s=JSON.parse(data)}catch(e){s=blank()}s.tasks=s.tasks||[];s.cfg=s.cfg||{};window.__DS_STATE=s;pend=s;start(sync)}
+function room(){let setup=!LS.ds_name;document.documentElement.dataset.theme='artwork';
  document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&display=swap"><style>'+CSS+'</style>');
  const d=document.createElement('div');d.id='ds-lock';
  d.innerHTML=`<div class="gal"><div class="fr">${MONA()}</div><div class="pl">La Gioconda, reimagined<small>ink and flat colour, after Leonardo</small></div></div>
  <div class="stage"><div class="door" id="door"><div class="behind" id="behind">${BEHIND()}<div class="cp" id="cp"><h2>Connect to Google</h2><p>Choose the account that receives your Canvas emails.</p><div id="cf" hidden></div><button class="gb" id="gb" type="button">${GLOGO}<span>Continue with Google</span></button><div class="e" id="cpe"></div><button class="sk" id="sk" type="button">Skip for now</button></div></div>
- <div class="panel" id="panel"><h1>Due Sheet</h1><p class="sub">${setup?'Create your account. It locks the app and encrypts your tasks.':'Welcome back. Sign in to open your tasks.'}</p>
- <div class="fld"><label for="nm">Name</label><input id="nm" autocomplete="username" spellcheck="false" placeholder="${setup?'Choose a name':(L.name?'':'Choose a login name (first time)')}" value="${esc(L&&L.name||'')}"></div>
- <div class="fld"><label for="p1">Password</label><input id="p1" type="password" autocomplete="${setup?'new-password':'current-password'}" placeholder="${setup?'6+ characters':'Your password'}"><button class="eye" id="eye" type="button">show</button></div>
- ${setup?'<div class="fld"><label for="p2">Repeat password</label><input id="p2" type="password" autocomplete="new-password"></div>':''}
- <button class="go" id="go" type="button">${setup?'Create account':'Open the door'}</button><div class="e" id="er" role="alert"></div>
- ${setup?'':'<button class="fgt" id="fg" type="button">Forgot password?</button><div class="z" id="zz" hidden>This erases every task and the Gmail sign-in on this device, because they cannot be opened without the password. Type <b>ERASE</b> to confirm.<input id="cfm" placeholder="ERASE" autocomplete="off"><button id="er2" type="button">Erase everything</button></div>'}</div>
- <div class="leaf L">${LEAF(0)}</div><div class="leaf R">${LEAF(1)}</div>${FRAME()}</div></div>`;document.body.appendChild(d);artBg(d);
- const $=i=>d.querySelector('#'+i),ml=d.querySelector('#ml'),door=$('door'),panel=$('panel'),go=$('go'),p1=$('p1'),nmI=$('nm');let busy=false,eyesLocked=false;
- const eyes=(v,force)=>{if(eyesLocked&&!force)return;ml.classList.toggle('closed',v===1);ml.classList.toggle('peek',v===.5)};
- p1.addEventListener('focus',()=>eyes(p1.type==='password'?1:.5));p1.addEventListener('blur',()=>eyes(0));nmI.addEventListener('focus',()=>eyes(0));
- $('eye').onclick=()=>{const show=p1.type==='password';p1.type=show?'text':'password';$('eye').textContent=show?'hide':'show';p1.focus();eyes(show?.5:1)};
- addEventListener('pointermove',e=>{const r=ml.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height*.29,c=v=>Math.max(-1,Math.min(1,v/300));ml.style.setProperty('--ix',c(e.clientX-cx));ml.style.setProperty('--iy',c(e.clientY-cy))});
- const fail=m=>{$('er').textContent=m;panel.classList.remove('bad');void panel.offsetWidth;panel.classList.add('bad');eyes(0,true);ml.classList.add('sad');setTimeout(()=>ml.classList.remove('sad'),1500)};
- async function finish(state,did,email){eyesLocked=false;eyes(0,true);ml.classList.remove('sad');if(did){const e=$('cpe');e.style.color='#2a7a45';e.textContent='Connected'+(email?' as '+email:'')+'.';await sleep(calm?30:900)}
-  d.classList.add('enter');await sleep(calm?30:800);window.__DS_STATE=state;pend=state;await flush();LS.removeItem('duesheet');start(did||gsConnected)}
+ <div class="panel" id="panel">${panelInner(setup)}</div>
+ <div class="leaf L">${LEAF(0)}</div><div class="leaf R">${LEAF(1)}</div>${FRAME()}</div></div>`;
+ document.body.appendChild(d);artBg(d);
+ const $=i=>d.querySelector('#'+i),ml=d.querySelector('#ml'),door=$('door'),panel=$('panel');let busy=false,adminOpen=false;
+ addEventListener('pointermove',e=>{if(!ml.isConnected)return;const r=ml.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height*.29,c=v=>Math.max(-1,Math.min(1,v/300));ml.style.setProperty('--ix',c(e.clientX-cx));ml.style.setProperty('--iy',c(e.clientY-cy))});
+ const eyes=v=>{ml.classList.toggle('closed',v===1);ml.classList.toggle('peek',v===.5)};
+ const fail=m=>{const er=$('er');if(er)er.textContent=m;panel.classList.remove('bad');void panel.offsetWidth;panel.classList.add('bad');eyes(0);ml.classList.add('sad');setTimeout(()=>ml.classList.remove('sad'),1500)};
+ function applyAdmin(){if(setup&&adminOpen&&$('adtog'))$('adtog').hidden=false}
+ function bind(){const p1=$('p1'),nmI=$('nm');
+  $('eye').onclick=()=>{const show=p1.type==='password';p1.type=show?'text':'password';$('eye').textContent=show?'hide':'show';p1.focus();eyes(show?.5:1)};
+  p1.addEventListener('focus',()=>eyes(p1.type==='password'?1:.5));p1.addEventListener('blur',()=>eyes(0));nmI.addEventListener('focus',()=>eyes(0));
+  $('go').onclick=submit;
+  if($('mode'))$('mode').onclick=()=>{setup=!setup;panel.innerHTML=panelInner(setup);bind();applyAdmin()};
+  if($('adtog'))$('adtog').onclick=()=>{const w=$('adwrap');w.hidden=!w.hidden;$('adtog').textContent=w.hidden?'Create an admin account':'Making a student account instead';if(!w.hidden)$('acode').focus()};
+  if($('fg'))$('fg').onclick=()=>fail('Ask your admin to reset your password.');
+  (nmI.value?p1:nmI).focus()}
+ d.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.target.closest('.cp'))submit()});
+ bind();
+ api('GET','/api/public').then(r=>{adminOpen=!!r.adminOpen;applyAdmin()}).catch(()=>{});
+ async function submit(){if(busy)return;const go=$('go');if(!go)return;busy=true;go.disabled=true;$('er').textContent='';const label=go.textContent,setup2=!!$('p2');go.textContent=setup2?'Creating...':'Checking...';let okk=false;
+  try{const name=$('nm').value.trim(),pw=$('p1').value;
+   if(!name){fail('Choose a name first.');return}
+   if(pw.length<6){fail('Use at least 6 characters.');return}
+   let res;
+   if(setup2){if(pw!==$('p2').value){fail('The two passwords do not match.');return}const ac=($('acode')&&!$('adwrap').hidden)?$('acode').value.trim():'';const body={name,password:pw};if(ac)body.adminCode=ac;res=await api('POST','/api/signup',body)}
+   else{res=await api('POST','/api/login',{name,password:pw})}
+   TOK=res.token;LS.ds_tok=TOK;LS.ds_name=name;ME=res.user;okk=true;await opened()}
+  catch(e){fail(nerr(e))}
+  finally{busy=false;if(!okk){const g=$('go');if(g){g.disabled=false;g.textContent=label}}}}
+ async function opened(){const nmI=$('nm'),p1=$('p1');if(nmI)nmI.disabled=true;if(p1)p1.disabled=true;eyes(1);
+  let gm={connected:false,configured:false};if(NATIVE()){try{gm=await dsNative.gmailStatus()}catch(e){}}
+  door.classList.add('deco');await sleep(calm?30:1350);door.classList.add('gold');await sleep(calm?30:750);door.classList.add('open');await sleep(calm?30:1000);
+  if(ME.role==='admin'){d.classList.add('enter');await sleep(calm?30:800);adminApp();return}
+  let state=blank();try{const r=await api('GET','/api/state');state=JSON.parse(r.data||'{}')}catch(e){try{state=JSON.parse(LS.ds_cache||'{}')}catch(_){}}state.tasks=state.tasks||[];state.cfg=state.cfg||{};
+  const connected=NATIVE()?gm.connected:!!state.cfg.gmEmail;gsConnected=NATIVE()&&gm.connected;
+  if(connected)return finish(state,false);showConnect(state,gm)}
+ async function finish(state,did,email){eyes(0);ml.classList.remove('sad');if(did){const e=$('cpe');if(e){e.style.color='#2a7a45';e.textContent='Connected'+(email?' as '+email:'')+'.'}await sleep(calm?30:900)}
+  d.classList.add('enter');await sleep(calm?30:800);window.__DS_STATE=state;pend=state;try{LS.ds_cache=JSON.stringify(state)}catch(_){}pushState();start(did||gsConnected)}
  async function showConnect(state,gs){const cp=$('cp'),gb=$('gb'),cf=$('cf'),err=$('cpe');cp.classList.add('on');const needNative=NATIVE()&&!gs.configured;let needWeb=false,cfg={};
   if(!NATIVE()){cfg=await getCfg();needWeb=!(state.cfg.gid||cfg.webClientId)}
   if(needNative){cf.innerHTML='<input id="gdid" placeholder="Desktop client ID" autocomplete="off" spellcheck="false"><input id="gsec" type="password" placeholder="Client secret" autocomplete="off">';cf.hidden=false}
@@ -234,24 +295,43 @@ function ui(){const L=LS.ds_lock?JSON.parse(LS.ds_lock):null,setup=!L;document.b
      try{const pr=await(await fetch('https://gmail.googleapis.com/gmail/v1/users/me/profile',{headers:{Authorization:'Bearer '+t.access_token}})).json();email=pr.emailAddress||''}catch(e){}state.cfg.gmEmail=email||'connected'}
     await finish(state,true,email)}
    catch(e){err.style.color='#B0123F';err.textContent=nerr(e)}};if(NATIVE()&&!needNative)setTimeout(()=>gb.click(),600)}
- async function opened(state){eyesLocked=true;eyes(1,true);nmI.disabled=p1.disabled=true;let gs={connected:false,configured:false};
-  if(NATIVE()){await dsNative.lockUnlock(fileHex);try{gs=await dsNative.gmailStatus()}catch(e){}}
-  door.classList.add('deco');await sleep(calm?30:1350);door.classList.add('gold');await sleep(calm?30:750);door.classList.add('open');await sleep(calm?30:1000);
-  const connected=NATIVE()?gs.connected:!!(state.cfg&&state.cfg.gmEmail);gsConnected=NATIVE()&&gs.connected;
-  if(connected)return finish(state,false);showConnect(state,gs)}
- async function submit(){if(busy)return;busy=true;go.disabled=true;$('er').textContent='';const label=go.textContent;go.textContent=setup?'Creating...':'Checking...';let ok=false,waiting=false;
-  try{const name=nmI.value.trim(),pw=p1.value;let state=blank();
-   if(!name){fail(setup?'Choose a name first.':'Type your name.');return}
-   if(setup){const b=$('p2').value;if(pw.length<6){fail('Use at least 6 characters.');return}if(pw!==b){fail('The two passwords do not match.');return}await setLock(pw,name);try{if(LS.duesheet)state=JSON.parse(LS.duesheet)}catch(e){}}
-   else{const r=await check(pw),nameOk=!L.name||nm(L.name)===nm(name);
-    if(!r||!nameOk){tries++;fail('Wrong name or password.');if(tries>=3){waiting=true;let n=Math.min(30,2**(tries-3));const t=setInterval(()=>{go.textContent='Wait '+n+'s';if(--n<0){clearInterval(t);go.disabled=false;go.textContent=label}},1000)}return}
-    dataKey=r.k;fileHex=hex(r.bits.slice(32));if(!L.name){L.name=name;LS.ds_lock=JSON.stringify(L)}
-    try{if(LS.duesheet)state=JSON.parse(LS.duesheet);else if(LS.ds_data)state=JSON.parse(await open(dataKey,LS.ds_data))}catch(e){fail('Your saved data could not be read. Use Forgot password to start over.');return}}
-   ok=true;await opened(state)}
-  catch(e){fail('Something went wrong: '+nerr(e))}finally{busy=false;if(!ok&&!waiting){go.disabled=false;go.textContent=label}}}
- go.onclick=submit;d.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.target.closest('.cp,.z'))submit()});(p1.value||!nmI.value?nmI:p1).focus();
- if(!setup){$('fg').onclick=()=>{$('zz').hidden=false;$('cfm').focus()};$('er2').onclick=async()=>{if($('cfm').value.trim()!=='ERASE')return fail('Type ERASE to confirm.');
-  for(const k of['ds_lock','ds_data','duesheet','ds_autolock'])LS.removeItem(k);try{if(NATIVE())await dsNative.lockErase()}catch(e){}location.reload()}}}
+}
+function fmtAgo(ms){if(!ms)return'never';const s=(Date.now()-ms)/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago'}
+function adminApp(){const old=document.getElementById('ds-lock');if(old)old.remove();document.body.style.overflow='auto';document.documentElement.dataset.theme='artwork';
+ if(!document.getElementById('adm-fonts'))document.head.insertAdjacentHTML('beforeend','<link id="adm-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,600&family=JetBrains+Mono:wght@500;600;700&display=swap"><style>'+ADMCSS+'</style>');
+ const root=document.createElement('div');root.id='adm';document.body.appendChild(root);
+ const toast=m=>{let t=document.getElementById('adm-toast');if(!t){t=document.createElement('div');t.id='adm-toast';document.body.appendChild(t)}t.textContent=m;t.style.opacity='1';clearTimeout(toast.t);toast.t=setTimeout(()=>{t.style.opacity='0'},2600)};
+ function card(u){const c=u.counts||{total:0,done:0,overdue:0},adm=u.role==='admin';return `<div class="uc${adm?' adm':''}">
+  <div class="uc-h"><b>${esc(u.name)}</b>${adm?'<span class="tag">admin</span>':''}</div>
+  ${u.email?`<div class="uc-m">${esc(u.email)}</div>`:''}
+  <div class="uc-s"><span><b>${c.total}</b> tasks</span><span><b>${c.done}</b> done</span><span class="${c.overdue?'od':''}"><b>${c.overdue}</b> overdue</span><span>active ${fmtAgo(u.last_active)}</span></div>
+  <div class="uc-b"><button class="gh" data-act="view" data-id="${esc(u.id)}" data-name="${esc(u.name)}">View as</button><button class="gh" data-act="reset" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Reset password</button>${adm?'':`<button class="dg" data-act="del" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Delete</button>`}</div></div>`}
+ async function load(){root.innerHTML='<div class="wrap"><p class="load">Loading students...</p></div>';let data;try{data=await api('GET','/api/admin/users')}catch(e){root.innerHTML='<div class="wrap"><p class="load">'+esc(nerr(e))+'</p><button class="gh" id="retry">Try again</button></div>';const rb=document.getElementById('retry');if(rb)rb.onclick=load;return}
+  const us=data.users||[],students=us.filter(u=>u.role!=='admin'),admins=us.filter(u=>u.role==='admin');
+  root.innerHTML=`<div class="wrap">
+   <header class="ah"><div><p class="kick">Due Sheet</p><h1>Admin</h1></div><div class="ab"><button class="gh" id="refresh">Refresh</button><button class="gh" id="seal">Seal admin creation</button><button class="dg" id="out">Sign out</button></div></header>
+   <p class="meta">${students.length} student${students.length===1?'':'s'} &middot; ${admins.length} admin${admins.length===1?'':'s'} &middot; <span id="adminopen">checking...</span></p>
+   <div class="list">${us.length?us.map(card).join(''):'<p class="load">No one has signed up yet.</p>'}</div></div>`;
+  document.getElementById('refresh').onclick=load;
+  document.getElementById('out').onclick=()=>window.__DS_SIGNOUT();
+  document.getElementById('seal').onclick=seal;
+  api('GET','/api/public').then(r=>{const s=document.getElementById('adminopen');if(s)s.textContent=r.adminOpen?'new admins can still be created':'admin creation is sealed'}).catch(()=>{});
+  root.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act,b.dataset.id,b.dataset.name))}
+ async function act(a,id,name){
+  if(a==='reset'){const np=prompt('New password for '+name+'. Tell them the new password; they can change it later.');if(np===null)return;if(np.length<6){toast('Needs 6+ characters');return}try{await api('POST','/api/admin/user/'+encodeURIComponent(id)+'/reset',{newPassword:np});toast('Password reset for '+name)}catch(e){toast(nerr(e))}return}
+  if(a==='del'){if(!confirm('Delete '+name+' and all their tasks? This cannot be undone.'))return;try{await api('DELETE','/api/admin/user/'+encodeURIComponent(id));toast(name+' deleted');load()}catch(e){toast(nerr(e))}return}
+  if(a==='view'){try{const r=await api('GET','/api/admin/user/'+encodeURIComponent(id)+'/state');viewAs(name,r.data)}catch(e){toast(nerr(e))}}}
+ function viewAs(name,dataStr){let st={};try{st=JSON.parse(dataStr||'{}')}catch(e){}const tasks=Array.isArray(st.tasks)?st.tasks:[],now=Date.now();
+  const fmtd=d=>d?new Date(d).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'no due date';
+  const grp={Overdue:[],Today:[],Upcoming:[],Done:[],Inbox:[]};const today=new Date().toDateString();
+  for(const t of tasks){if(!t)continue;if(t.st==='inbox'){grp.Inbox.push(t);continue}if(t.st==='done'){grp.Done.push(t);continue}if(t.due&&Date.parse(t.due)<now)grp.Overdue.push(t);else if(t.due&&new Date(t.due).toDateString()===today)grp.Today.push(t);else grp.Upcoming.push(t)}
+  const sec=k=>grp[k].length?`<h3>${k} <span>${grp[k].length}</span></h3>`+grp[k].map(t=>`<div class="vt${t.st==='done'?' dn':''}"><span class="vt-t">${esc(t.t||'(untitled)')}</span><span class="vt-d">${esc(fmtd(t.due))}</span></div>`).join(''):'';
+  const html=['Overdue','Today','Upcoming','Inbox','Done'].map(sec).join('')||'<p class="load">No tasks yet.</p>';
+  let ov=document.getElementById('adm-modal');if(!ov){ov=document.createElement('div');ov.id='adm-modal';document.body.appendChild(ov)}
+  ov.innerHTML=`<div class="mbx"><div class="mh"><div><p class="kick">Viewing as</p><h2>${esc(name)}</h2></div><button class="gh" id="mclose">Close</button></div><p class="ro">Read-only. You are seeing ${esc(name)}'s tasks, not changing them.</p><div class="mbd">${html}</div></div>`;
+  ov.style.display='flex';document.getElementById('mclose').onclick=()=>{ov.style.display='none'};ov.onclick=e=>{if(e.target===ov)ov.style.display='none'}}
+ async function seal(){if(!confirm('Seal admin creation? After this the admin code stops working and no new admin can be made. Your account keeps working.'))return;try{await api('POST','/api/admin/seal');toast('Admin creation sealed');load()}catch(e){toast(nerr(e))}}
+ load()}
 document.addEventListener('DOMContentLoaded',ui)})();
 </script></head><body>
 <header><div><h1><span id="dt"></span></h1><p id="sm"></p></div><div class="tools"><button class="ghost" onclick="go('link')">Accounts</button><div class="seg" id="th"></div></div></header>
@@ -391,8 +471,7 @@ V.link=m=>{const c=S.cfg,nat=!!window.dsNative,ready=nat?!!c.gmKeys:!!webId(),fi
  else body=`<div class="fl"><input id="gid" placeholder="Web client ID (ends in .apps.googleusercontent.com)" value="${esc(c.gid||GCFG.webClientId)}" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="pri" onclick="saveGidConnect()">Save key &amp; connect</button><button class="ghost" onclick="gidReset()">Re-enter key</button>${ready?`<button class="ghost" onclick="gmailAdv(0)">Cancel</button>`:''}</div><p>Needs a Google client of type <b>Web application</b> with this page's address as an authorized JavaScript origin.</p>`;
  m.innerHTML=`<h2>Accounts</h2><div class="cc"><h2 style="margin-top:10px">Google</h2><p>Connect your Google account so Due Sheet can read the emails Canvas sends you (from instructure.com). Each new assignment email becomes a task that waits for your OK. It is read-only: it never sends, deletes or changes mail.</p>${body}${c.gmAt?`<p>${c.gmEmail?'Connected as '+esc(c.gmEmail)+'. ':''}Last checked ${fmt(c.gmAt)}.</p>`:''}</div>
  <div class="cc"><h2 style="margin-top:8px">Reminders</h2><p>Get a notification when it is time to start a task.</p><button class="pri" onclick="askN()">Turn on reminders</button></div>
- <div class="cc"><h2 style="margin-top:8px">Security</h2><p>Your tasks and Gmail sign-in are encrypted with your password. If you forget it, the only way back in is to erase everything.</p><div class="fl"><button class="pri" onclick="DSLOCK.lock()">Lock now</button><label>Lock after <select id="alk" onchange="DSLOCK.autoLock(this.value)">${[0,5,15,30,60].map(n=>`<option value="${n}" ${DSLOCK.getAuto()==n?'selected':''}>${n?n+' min':'never'}</option>`).join('')}</select> of no activity</label></div>
- <div class="fl" style="margin-top:12px"><input id="pwc" type="password" placeholder="Current password" autocomplete="current-password"><input id="pwn" type="password" placeholder="New password" autocomplete="new-password"><input id="pwn2" type="password" placeholder="Repeat new password" autocomplete="new-password"><button class="sec" onclick="changePw()">Change password</button></div></div>`};
+ <div class="cc"><h2 style="margin-top:8px">Account</h2><p>Your tasks sync to your Due Sheet account on the server. Sign out to leave this device — your tasks stay safe and come back when you sign in again.</p><div class="fl"><button class="pri" onclick="DSLOCK.lock()">Sign out</button></div><p style="margin-top:10px;color:var(--mut);font-style:italic">Forgot your password? Ask your admin to reset it.</p></div></div>`};
 async function changePw(){const e=await DSLOCK.change($('#pwc').value,$('#pwn').value,$('#pwn2').value);if(e)toast(e);else{toast('Password changed');render()}}
 function autoSync(){if(!(window.dsNative&&S.cfg.gmOk)||Date.now()-(S.cfg.al||0)<84e4)return;S.cfg.al=Date.now();save();syncGmail(1)}
 if(window.dsNative)dsNative.gmailStatus().then(s=>{S.cfg.gmOk=s.connected?1:0;S.cfg.gmEmail=s.email||S.cfg.gmEmail||'';S.cfg.gmKeys=s.configured?1:0;save();if(tab==='link')render()}).catch(()=>{});
