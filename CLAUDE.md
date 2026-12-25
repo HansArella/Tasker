@@ -10,6 +10,8 @@ Task planner that turns Canvas assignment emails into tasks. Live site: https://
 - `main.js`, `preload.js`, `prepare.js`, `package.json`: Electron Mac app (Apple Silicon). These were flattened to the root and expect `desktop/`, `desktop/scripts/`, `desktop/build/icon.icns` and `docs/`, so the build does not run until that layout is restored. The last packaged app is the older offline version.
 
 ## Test
+`node tests/limits.mjs` checks the limits on wrong passwords and admin codes (no browser needed). `tests/harness.mjs` builds the test database from `server/schema.sql`.
+
 `node tests/e2e.mjs` (Node 22+, `npm i -g playwright`, then `npx playwright install chromium`). It runs the real Worker code on in-memory SQLite and drives the real page. Also check the UI at 1440px and 390px.
 
 ## Rules

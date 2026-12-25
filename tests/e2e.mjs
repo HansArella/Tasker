@@ -59,5 +59,11 @@ let eidReset=false;
  await p.click('#adtog');await p.fill('#nm','Teacher3');await p.fill('#p1','secret1');await p.fill('#p2','secret1');await p.fill('#acode','NOPE');await p.click('#go');
  await p.waitForFunction(()=>/admin code/i.test(document.getElementById('er')?.textContent||''),{timeout:6000}).then(()=>ok(true,'wrong admin code shows error, stays on login')).catch(()=>ok(false,'wrong code error'));
  await c.close();}
+// ---- 6. too many wrong passwords ----
+{const {c,p}=await fresh();await p.goto(base);await p.waitForSelector('#ds-lock #nm');await p.click('#mode');
+ await p.fill('#nm','Student1');
+ for(let i=0;i<6;i++){await p.fill('#p1','wrong-pw-'+i);await p.click('#go');await p.waitForFunction(()=>!document.getElementById('go').disabled&&document.getElementById('er').textContent,{timeout:6000})}
+ ok(/^Too many wrong tries\. Try again in 15 minutes\.$/.test(await p.textContent('#er')),'sixth wrong password shows the wait time');
+ await c.close();}
 console.log('\n'+pass+' passed, '+fail+' failed');
 await b.close();process.exit(fail?1:0);

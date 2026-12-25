@@ -9,6 +9,17 @@ A Cloudflare Worker (`worker.js`) on top of a D1 database (`duesheet`).
 
 No secrets live in this repo. Passwords, the admin code hash and all data live in D1.
 
+## Limits on wrong tries
+| What | Limit | Wait |
+| --- | --- | --- |
+| Password, one name on one network | 5 wrong | 15 minutes |
+| Password, one network, any names | 50 wrong in 15 minutes | 15 minutes |
+| Password, one name, any networks | 30 wrong in an hour | 1 hour |
+| Admin code, one network | 5 wrong in an hour | 1 hour |
+| Admin code, everyone together | 20 wrong in a day | 24 hours |
+
+A blocked try gets `429` with the wait time. A correct sign-in is not counted. An admin password reset clears the locks on that name. The `limits` table stores keyed hashes of names and networks, never the originals; the key is created on first use in `config` (`limit_key`). An hourly cron deletes finished rows.
+
 ## Endpoints
 - `GET /api/public` → `{ adminOpen }`
 - `POST /api/signup` `{ name, password, adminCode?, email? }` → `{ token, user }`
@@ -23,4 +34,4 @@ No secrets live in this repo. Passwords, the admin code hash and all data live i
 - `POST /api/admin/seal`
 
 ## Redeploy
-Upload `worker.js` as a module Worker named `api` with the `DB` D1 binding, then enable its workers.dev subdomain. (Done from the Cloudflare dashboard, `wrangler`, or the API.)
+Run `schema.sql` on D1 first (it only adds missing tables), because sign-in needs every table. Then upload `worker.js` as a module Worker named `api` with the `DB` D1 binding, then enable its workers.dev subdomain and set the cron trigger to `17 * * * *`. (Done from the Cloudflare dashboard, `wrangler`, or the API.)
