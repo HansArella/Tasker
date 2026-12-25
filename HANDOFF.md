@@ -21,6 +21,8 @@
 - `tests/requests.mjs`（16 項）：計算網頁送出的請求數。
 - `index.html`、`server/worker.js`（**已於 2026-12-25 上線**）：重新整理變快。先立即顯示此瀏覽器上次的任務（鎖定、不能編輯也不會儲存），伺服器資料到了才解鎖；不再等待 Google 字型；開啟 App 的資料庫查詢由 4 次減為 1 次；重新整理不再嘗試開啟 Google 視窗。Worker 的 placement 已設為 `aws:us-east-1`，讓程式在資料庫旁執行。
 - `tests/speed.mjs`（17 項）：以上功能的測試。
+- `index.html`、`duesheet-skin.js`、`server/worker.js`（分支 `claude/quick-actions`，**尚未部署**）：動作立即回應，動畫長度完全不變。登入回應直接帶回任務；登出立即回到登入頁，之後才通知伺服器（離線時於下次開啟補送）；後台、「View as」、刪除使用者立即顯示，刪除失敗會復原並提示；Gmail 一次讀取 8 封，之後只檢查新信件（按 Connect Google 會重新檢查 90 天）；後台開啟時暫停後方背景，速度慢的電腦自動降低背景解析度。
+- `tests/quick.mjs`（30 項）：以上功能的測試。
 - `google-config.json`：已填入 Web client ID，網站按一下即可選 Google 帳號。
 
 ## 已知 bug / 風險

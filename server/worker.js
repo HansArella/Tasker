@@ -136,8 +136,9 @@ export default {
         if (!tk) return err(401, 'Wrong name or password.');
         await refund(env, rules); await clearPair(env, rules);
         await env.DB.prepare('UPDATE users SET last_active=? WHERE id=?').bind(Date.now(), u.id).run();
-        const temp = await env.DB.prepare('SELECT 1 AS y FROM temp_passwords WHERE user_id=?').bind(u.id).first();
-        return j({ token: tk, mustChange: !!temp, user: { id: u.id, name: u.name, role: u.role } });
+        const more = await env.DB.prepare('SELECT (SELECT 1 FROM temp_passwords WHERE user_id=?1) AS temp, (SELECT data FROM state WHERE user_id=?1) AS data').bind(u.id).first();
+        const user = { id: u.id, name: u.name, role: u.role };
+        return j(more.temp ? { token: tk, mustChange: true, user } : { token: tk, mustChange: false, user, data: more.data || '{}' }); // the tasks come along, so signing in takes one request
       }
       const me = await auth(env, req, p === '/api/state' && req.method === 'GET');
       if (!me) return err(401, 'Please sign in again.');

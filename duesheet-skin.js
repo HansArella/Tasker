@@ -147,7 +147,9 @@ if(gl){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compi
  gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);
  if(gl.getProgramParameter(p,gl.LINK_STATUS)){ok=1;gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  const a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);'R M T P K D X H Q Z A B C O'.split(' ').forEach(n=>U[n]=gl.getUniformLocation(p,n))}}
-const rs=()=>{dpr=Math.min(devicePixelRatio||1,1.5);g.width=innerWidth*dpr;g.height=innerHeight*dpr;fx.width=innerWidth;fx.height=innerHeight;br.width=innerWidth;br.height=innerHeight;ok&&gl.viewport(0,0,g.width,g.height)};rs();
+// On a computer too slow to keep up, the background is drawn with fewer pixels so it still moves and clicks still answer.
+let ql=1,ft=[];const born=performance.now(),slow=ms=>{if(performance.now()-born<1000||ql<.4||ft.push(ms)<10)return;ft.sort((a,b)=>a-b);if(ft[5]>40){ql*=.6;dpr=Math.min(devicePixelRatio||1,1.5)*ql;g.width=innerWidth*dpr;g.height=innerHeight*dpr;ok&&gl.viewport(0,0,g.width,g.height)}ft=[]};
+const rs=()=>{dpr=Math.min(devicePixelRatio||1,1.5)*ql;g.width=innerWidth*dpr;g.height=innerHeight*dpr;fx.width=innerWidth;fx.height=innerHeight;br.width=innerWidth;br.height=innerHeight;ok&&gl.viewport(0,0,g.width,g.height)};rs();
 addEventListener('resize',rs);addEventListener('pointermove',e=>{m.tx=e.clientX;m.ty=e.clientY;if(RM||!aw())return;const d=Math.hypot(e.clientX-lx,e.clientY-ly);
  if(d>12){db.push({x:e.clientX,y:e.clientY,r:(9+Math.random()*16)*(dn?1.8:1),c:DC[dbi++%6],l:1.2,t:0,a:Math.atan2(e.clientY-ly,e.clientX-lx)});lx=e.clientX;ly=e.clientY;if(db.length>380)db.shift()}});addEventListener('pointerdown',()=>dn=1);addEventListener('pointerup',()=>dn=0);
 const aw=()=>document.documentElement.dataset.theme==='artwork',DC=['#7257FF','#FF4F87','#FF7043','#35D9E8','#C5F467','#1c1233'];
@@ -162,7 +164,8 @@ addEventListener('pointerdown',e=>{if(aw()&&!RM&&/^(BODY|HTML|MAIN)$/.test(e.tar
 function burst(x,y,big){if(RM)return;if(aw())return paint(x,y,big);const cs=['#7257FF','#FF4F87','#FF7043','#C5F467','#35D9E8','#F7F2FF'];
  for(let i=0;i<(big?320:130);i++){const a=Math.random()*6.283,s=300+Math.random()*(big?1300:800);ps.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-450,r:3+Math.random()*5,c:cs[i%6],l:1,q:Math.random()*6,v:(Math.random()-.5)*.5})}
  rg.push({x,y,r:0,l:1,big});if(big)setTimeout(()=>rg.push({x,y,r:0,l:1,big}),180)}
-function frame(now){requestAnimationFrame(frame);if(document.hidden){t0=now;return}
+function frame(now){requestAnimationFrame(frame);if(document.hidden||document.getElementById('adm')){t0=now;return} // the dashboard has its own background
+ slow(now-t0);
  const dt=Math.min((now-t0)/1e3,.05),e=1-Math.pow(.001,dt);t0=now;T+=dt*(RM?.05:1);
  m.x+=(m.tx-m.x)*e*.6;m.y+=(m.ty-m.y)*e*.6;Pc+=(Pt-Pc)*e*.5;pulse*=Math.pow(.03,dt);K*=Math.pow(.03,dt);eg.h=Math.max(0,eg.h-dt);eg.x=Math.max(0,eg.x-dt);
  Hh+=((eg.h>0?1:0)-Hh)*e;Xx+=((dn||eg.x>0?1:0)-Xx)*e;Dd+=((document.documentElement.dataset.theme==='dark'?1:0)-Dd)*e;Zz+=((aw()?1:0)-Zz)*e;

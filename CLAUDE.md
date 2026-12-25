@@ -16,6 +16,8 @@ Task planner that turns Canvas assignment emails into tasks. Live site: https://
 
 `node tests/speed.mjs` checks that a refresh shows the last tasks at once, locked, and never saves before the server's copy is in.
 
+`node tests/quick.mjs` checks that actions answer before the server does: sign-in, sign-out, the dashboard, Gmail checks, and the background on slow computers.
+
 The test files use different ports, so they can run at the same time.
 
 `node tests/import.mjs` checks the import of tasks saved by the old offline version. It creates its data with the real old page from commit `9eb7bbd`, so it needs full git history.
@@ -25,6 +27,8 @@ The test files use different ports, so they can run at the same time.
 `node tests/e2e.mjs` (Node 22+, `npm i -g playwright`, then `npx playwright install chromium`). It runs the real Worker code on in-memory SQLite and drives the real page. Also check the UI at 1440px and 390px.
 
 ## Rules
+- Keep the animations (door, page wipe, moving background) at their full length. Make things quick by loading behind them, not by cutting them.
+- Show the result of an action at once and let the server catch up; undo it and say so if the server refuses.
 - Ask the server only when needed. Saves go through `pushState`, which skips unchanged data. Do not add polling.
 - Tasks loaded from anywhere go through `tidy` before they reach the page, because the templates put ids and minutes straight into HTML. Escape text with `esc`.
 - Canvas emails only count when the real sender address is at instructure.com (`fromCanvas`).

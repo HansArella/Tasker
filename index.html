@@ -75,7 +75,9 @@ let sent='',busy=null,wait=8e3,retryAt=0;
 async function pushState(){while(busy)await busy;if(!pend)return;const now=JSON.stringify(pend);if(now===sent){dirty=false;return}
  busy=api('PUT','/api/state',{data:now}).then(()=>{sent=now;dirty=false;wait=8e3},e=>{const no=e.status>=400&&e.status<500&&e.status!==429;dirty=!no;retryAt=Date.now()+wait;wait=Math.min(wait*2,3e5);if(no&&typeof toast==='function')toast('Your last change was not saved. '+e.message)}).finally(()=>{busy=null});
  await busy}
-async function signOut(){try{if(TOK)await api('POST','/api/logout')}catch(e){}TOK='';for(const k of['ds_tok','ds_cache'])LS.removeItem(k);location.reload()}
+// Signing out shows the login page at once. The server is told right after, or at the next visit if there is no connection.
+async function signOut(){if(TOK)LS.ds_out=TOK;TOK='';for(const k of['ds_tok','ds_cache'])LS.removeItem(k);location.reload()}
+if(LS.ds_out){const t=LS.ds_out;fetch(API+'/api/logout',{method:'POST',headers:{Authorization:'Bearer '+t}}).then(r=>{if((r.ok||r.status===401)&&LS.ds_out===t)LS.removeItem('ds_out')},()=>{})}
 const DSLOCK=window.DSLOCK={ready:()=>ready,save(S){if(!ready)return;pend=S;try{LS.ds_cache=JSON.stringify(S)}catch(e){}if(!tm)tm=setTimeout(()=>{tm=0;pushState()},700)},async lock(){await pushState();await signOut()},admin(){if(ME&&ME.role==='admin'&&!document.getElementById('adm'))adminApp()},getAuto(){return+LS.ds_autolock||0},autoLock(m){LS.ds_autolock=String(+m||0)},async change(cur,a,b){if(a!==b)throw new Error('The two new passwords do not match.');if(a.length<6)throw new Error('Use at least 6 characters.');await api('POST','/api/password',{current:cur,password:a})}};
 // Saved tasks can come from an old file or from someone who had the password, and the pages put ids and minutes straight into HTML. Everything loaded passes through here first.
 const str=v=>typeof v==='string'?v:'',num=(v,d)=>typeof v==='number'&&isFinite(v)?v:d,newId=()=>Math.random().toString(36).slice(2,9);
@@ -83,7 +85,7 @@ const tidyTask=k=>{const o={...k};o.id=/^[\w-]{1,64}$/.test(str(k.id))?k.id:newI
  o.due=k.due&&!isNaN(Date.parse(str(k.due)))?k.due:null;o.est=Math.max(0,num(k.est,30));o.st=['inbox','todo','done'].includes(k.st)?k.st:'todo';if('doneAt'in k)o.doneAt=num(k.doneAt,null);return o};
 const tidy=s=>{const o={...(s&&typeof s==='object'?s:{})},ids=new Set(),c={...(o.cfg&&typeof o.cfg==='object'?o.cfg:{})};
  o.tasks=(Array.isArray(o.tasks)?o.tasks:[]).filter(k=>k&&typeof k==='object'&&!Array.isArray(k)).map(k=>{const x=tidyTask(k);while(ids.has(x.id))x.id=newId();ids.add(x.id);return x});
- for(const f of['gid','gmEmail'])if(f in c)c[f]=str(c[f]);for(const f of['gmAt','al'])if(f in c)c[f]=num(c[f],0);if('gone'in c&&!Array.isArray(c.gone))c.gone=[];o.cfg=c;o.best=num(o.best,0);return o};
+ for(const f of['gid','gmEmail','gmFor'])if(f in c)c[f]=str(c[f]);for(const f of['gmAt','al'])if(f in c)c[f]=num(c[f],0);if('gone'in c&&!Array.isArray(c.gone))c.gone=[];o.cfg=c;o.best=num(o.best,0);return o};
 window.__DS_SIGNOUT=signOut;
 // Tasks saved in this browser before the server version: ds_data, encrypted with the key from ds_lock and the old password. Older still: plain "duesheet".
 const OLD=window.DSOLD={
@@ -222,11 +224,11 @@ async function artBg(d){try{const src=await(await fetch('duesheet-skin.js')).tex
  gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  const a=gl.getAttribLocation(p,'a'),u=n=>gl.getUniformLocation(p,n);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
  gl.uniform1f(u('Z'),1);gl.uniform3f(u('A'),.447,.341,1);gl.uniform3f(u('B'),1,.31,.529);gl.uniform3f(u('C'),.208,.851,.91);
- const uR=u('R'),uM=u('M'),uT=u('T'),m={x:innerWidth/2,y:innerHeight/2,tx:innerWidth/2,ty:innerHeight/2};let dpr=1,T=0,t0=performance.now();
- const rs=()=>{dpr=Math.min(devicePixelRatio||1,1.5);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;gl.viewport(0,0,cv.width,cv.height)},mv=e=>{m.tx=e.clientX;m.ty=e.clientY};rs();
+ const uR=u('R'),uM=u('M'),uT=u('T'),m={x:innerWidth/2,y:innerHeight/2,tx:innerWidth/2,ty:innerHeight/2};let dpr=1,ql=1,ft=[],T=0,t0=performance.now();const born=t0;
+ const rs=()=>{dpr=Math.min(devicePixelRatio||1,1.5)*ql;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;gl.viewport(0,0,cv.width,cv.height)},mv=e=>{m.tx=e.clientX;m.ty=e.clientY};rs();
  addEventListener('resize',rs);addEventListener('pointermove',mv);if(!d.isConnected)return;d.prepend(cv);
  const f=now=>{if(!d.isConnected){removeEventListener('resize',rs);removeEventListener('pointermove',mv);const x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext();return}
-  requestAnimationFrame(f);if(document.hidden){t0=now;return}const dt=Math.max(0,Math.min((now-t0)/1e3,.05)),e=1-Math.pow(.001,dt);t0=now;T+=dt*(calm?.05:1);m.x+=(m.tx-m.x)*e*.6;m.y+=(m.ty-m.y)*e*.6;
+  requestAnimationFrame(f);if(document.hidden){t0=now;return}if(now-born>1000&&ql>.4&&ft.push(now-t0)>9){ft.sort((a,b)=>a-b);if(ft[5]>40){ql*=.6;rs()}ft=[]}const dt=Math.max(0,Math.min((now-t0)/1e3,.05)),e=1-Math.pow(.001,dt);t0=now;T+=dt*(calm?.05:1);m.x+=(m.tx-m.x)*e*.6;m.y+=(m.ty-m.y)*e*.6;
   gl.uniform2f(uR,cv.width,cv.height);gl.uniform2f(uM,m.x*dpr,(innerHeight-m.y)*dpr);gl.uniform1f(uT,T);gl.drawArrays(gl.TRIANGLES,0,3)};requestAnimationFrame(f)}catch(e){}}
 const ADMCSS=`#adm,#adm-modal,#adm-toast{--ink:#1c1233;--sf:#FBF7FF;--gold:#F2C94C;--gold2:#C9962B;--mut:#5b4f7c;--red:#B0123F;color:var(--ink);font:16px/1.5 "Fraunces",Georgia,serif}
 #adm{position:fixed;inset:0;overflow:auto;background:#F7F2FF;z-index:2147483000}
@@ -311,7 +313,7 @@ function room(stuck){let setup=!LS.ds_name;document.body.style.overflow='hidden'
    let res;
    if(setup2){if(pw!==$('p2').value){fail('The two passwords do not match.');return}res=await api('POST','/api/signup',{name,password:pw})}
    else{res=await api('POST','/api/login',{name,password:pw})}
-   LS.removeItem('ds_cache');TOK=res.token;LS.ds_tok=TOK;LS.ds_name=name;ME=res.user;okk=true;if(res.mustChange)await ownPw(pw);await opened(pw)}
+   LS.removeItem('ds_cache');TOK=res.token;LS.ds_tok=TOK;early=res.data?Promise.resolve(res):null;LS.ds_name=name;ME=res.user;okk=true;if(res.mustChange)await ownPw(pw);await opened(pw)}
   catch(e){fail(nerr(e))}
   finally{busy=false;if(!okk){const g=$('go');if(g){g.disabled=false;g.textContent=label}}}}
  function ownPw(cur){return new Promise(res=>{eyes(0);panel.innerHTML=`<h1>Due Sheet</h1><p class="sub">Your admin set your password. Choose your own password to open your tasks.</p>
@@ -353,6 +355,7 @@ function room(stuck){let setup=!LS.ds_name;document.body.style.overflow='hidden'
    catch(e){err.style.color='#B0123F';err.textContent=nerr(e)}};if(NATIVE()&&!needNative)setTimeout(()=>gb.click(),600)}
 }
 function fmtAgo(ms){if(!ms)return'never';const s=(Date.now()-ms)/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago'}
+let lastUsers=null; // the user list, only for as long as this page is open
 function adminApp(){const theme=document.documentElement.dataset.theme;document.body.style.overflow='hidden';document.documentElement.dataset.theme='artwork';
  if(!document.getElementById('adm-css'))document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@500;600&display=swap"><style id="adm-css">'+ADMCSS+'</style>');
  const mk=(id,p)=>{const e=document.createElement('div');e.id=id;(p||document.body).appendChild(e);return e},root=mk('adm'),body=mk('adm-body',root),ov=mk('adm-modal'),tip=mk('adm-toast');body.className='a-body';tip.setAttribute('role','status');artBg(root);
@@ -365,20 +368,25 @@ function adminApp(){const theme=document.documentElement.dataset.theme;document.
  function card(u){const c=u.counts||{total:0,done:0,overdue:0},adm=u.role==='admin',me=ME&&u.id===ME.id,at=`data-id="${esc(u.id)}" data-name="${esc(u.name)}"`;return `<div class="a-card${adm?' adm':''}"><div class="a-top"><b>${esc(u.name)}</b>${adm?`<span class="a-tag">${me?'Admin, you':'Admin'}</span>`:''}</div>${u.email?`<div class="a-mail">${esc(u.email)}</div>`:''}
   <div class="a-stat"><span><b>${c.total}</b> ${c.total===1?'task':'tasks'}</span><span><b>${c.done}</b> done</span><span class="${c.overdue?'od':''}"><b>${c.overdue}</b> overdue</span><span>Active ${fmtAgo(u.last_active)}</span></div>
   <div class="a-row">${adm?'':`<button class="a-btn" type="button" data-act="view" ${at}>View as</button>`}<button class="a-btn" type="button" data-act="reset" ${at}>Reset password</button>${adm?'':`<button class="a-btn red" type="button" data-act="del" ${at}>Delete</button>`}</div></div>`}
- async function load(){if(!body.innerHTML)body.innerHTML='<p class="a-note">Loading users...</p>';let us;try{us=(await api('GET','/api/admin/users')).users||[]}catch(e){body.innerHTML='<div class="a-note"><p>'+esc(nerr(e))+'</p><div class="a-row" style="margin-top:12px"><button class="a-btn" id="mine" type="button">My tasks</button><button class="a-btn" id="retry" type="button">Try again</button><button class="a-btn red" id="out" type="button">Sign out</button></div></div>';document.getElementById('mine').onclick=leave;document.getElementById('retry').onclick=load;document.getElementById('out').onclick=DSLOCK.lock;return}
+ let ask=0;async function load(){const mine=++ask;draw(lastUsers);let us;try{us=(await api('GET','/api/admin/users')).users||[]}catch(e){if(mine!==ask)return false;if(lastUsers){toast(nerr(e));return false}body.innerHTML='<div class="a-note"><p>'+esc(nerr(e))+'</p><div class="a-row" style="margin-top:12px"><button class="a-btn" id="mine" type="button">My tasks</button><button class="a-btn" id="retry" type="button">Try again</button><button class="a-btn red" id="out" type="button">Sign out</button></div></div>';document.getElementById('mine').onclick=leave;document.getElementById('retry').onclick=load;document.getElementById('out').onclick=DSLOCK.lock;return false}
+  if(mine===ask&&root.isConnected)draw(lastUsers=us);return true}
+ function draw(list){const us=list||[];
   const st=us.filter(u=>u.role!=='admin').length;
-  body.innerHTML=`<div class="a-head"><div><h1>Due Sheet admin</h1><p class="a-meta">${plural(st,'student')}, ${plural(us.length-st,'admin')}.</p></div><div class="a-row"><button class="a-btn" id="mine" type="button">My tasks</button><button class="a-btn" id="refresh" type="button">Refresh</button><button class="a-btn red" id="out" type="button">Sign out</button></div></div><div class="a-list">${us.map(card).join('')}${st?'':'<p class="a-note">No students yet. They appear here after they create an account.</p>'}</div>`;
-  document.getElementById('refresh').onclick=async()=>{await load();toast('List updated')};document.getElementById('mine').onclick=leave;document.getElementById('out').onclick=DSLOCK.lock;
+  body.innerHTML=`<div class="a-head"><div><h1>Due Sheet admin</h1><p class="a-meta">${list?plural(st,'student')+', '+plural(us.length-st,'admin')+'.':'Loading users...'}</p></div><div class="a-row"><button class="a-btn" id="mine" type="button">My tasks</button><button class="a-btn" id="refresh" type="button">Refresh</button><button class="a-btn red" id="out" type="button">Sign out</button></div></div><div class="a-list">${us.map(card).join('')}${st||!list?'':'<p class="a-note">No students yet. They appear here after they create an account.</p>'}</div>`;
+  document.getElementById('refresh').onclick=async()=>{if(await load())toast('List updated')};document.getElementById('mine').onclick=leave;document.getElementById('out').onclick=DSLOCK.lock;
   body.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>({view:viewAs,reset:resetPw,del}[b.dataset.act])(b.dataset.id,b.dataset.name))}
  function resetPw(id,name){modal('Reset password for '+name,`<p class="a-ro">Tell ${esc(name)} the new password. Their old one stops working, they are signed out, and they choose their own password at the next sign-in.</p><input id="npw" type="text" placeholder="New password, 6+ characters" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="New password"><div class="a-err" id="nerr" role="alert"></div><button class="a-btn go" id="nok" type="button">Reset password</button>`);
   const i=document.getElementById('npw'),er=document.getElementById('nerr'),ok=document.getElementById('nok');i.focus();
   const run=async()=>{if(i.value.length<6){er.textContent='Use at least 6 characters.';i.focus();return}ok.disabled=true;try{await api('POST','/api/admin/user/'+encodeURIComponent(id)+'/reset',{newPassword:i.value});close();toast('Password reset for '+name)}catch(e){er.textContent=nerr(e);ok.disabled=false}};ok.onclick=run;i.onkeydown=e=>{if(e.key==='Enter')run()}}
- async function del(id,name){if(!confirm('Delete '+name+' and all their tasks? This cannot be undone.'))return;try{await api('DELETE','/api/admin/user/'+encodeURIComponent(id));await load();toast(name+' deleted')}catch(e){toast(nerr(e))}}
- async function viewAs(id,name){let st={};try{st=JSON.parse((await api('GET','/api/admin/user/'+encodeURIComponent(id)+'/state')).data||'{}')}catch(e){return toast(nerr(e))}
+ async function del(id,name){if(!confirm('Delete '+name+' and all their tasks? This cannot be undone.'))return;const i=lastUsers.findIndex(u=>u.id===id),gone=lastUsers[i];ask++;draw(lastUsers=lastUsers.filter(u=>u.id!==id));toast('Deleting '+name+'...');
+  try{await api('DELETE','/api/admin/user/'+encodeURIComponent(id));toast(name+' deleted')}catch(e){if(gone&&!lastUsers.some(u=>u.id===id)){lastUsers=[...lastUsers];lastUsers.splice(i,0,gone);if(root.isConnected)draw(lastUsers)}toast(name+' was not deleted. '+nerr(e))}}
+ async function viewAs(id,name){let st={};modal(name+"'s tasks",'<p class="a-ro">Read-only. Nothing here can be changed.</p><div id="vbody" role="status"><p style="margin-top:16px">Loading tasks...</p></div>');const box=document.getElementById('vbody');
+  try{st=JSON.parse((await api('GET','/api/admin/user/'+encodeURIComponent(id)+'/state')).data||'{}')||{}}catch(e){if(box.isConnected)box.innerHTML='<p style="margin-top:16px">'+esc(nerr(e))+'</p>';return}
+  if(!box.isConnected)return;
   const g={Overdue:[],Today:[],Upcoming:[],'Waiting for their OK':[],Done:[]},now=Date.now(),day=new Date().toDateString();
   (Array.isArray(st.tasks)?st.tasks:[]).forEach(t=>{if(t)g[t.st==='inbox'?'Waiting for their OK':t.st==='done'?'Done':t.due&&Date.parse(t.due)<now?'Overdue':t.due&&new Date(t.due).toDateString()===day?'Today':'Upcoming'].push(t)});
   const fd=d=>d?new Date(d).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'No due date';
-  modal(name+"'s tasks",'<p class="a-ro">Read-only. Nothing here can be changed.</p>'+(Object.entries(g).filter(x=>x[1].length).map(([k,a])=>`<h3 class="${k==='Overdue'?'od':''}">${k} (${a.length})</h3>`+a.sort((x,y)=>(Date.parse(x.due)||9e15)-(Date.parse(y.due)||9e15)).map(t=>`<div class="a-t${t.st==='done'?' dn':''}"><span>${esc(t.t||'Untitled')}</span><span>${esc(fd(t.due))}</span></div>`).join('')).join('')||'<p style="margin-top:16px">No tasks yet.</p>'))}
+  box.innerHTML=(Object.entries(g).filter(x=>x[1].length).map(([k,a])=>`<h3 class="${k==='Overdue'?'od':''}">${k} (${a.length})</h3>`+a.sort((x,y)=>(Date.parse(x.due)||9e15)-(Date.parse(y.due)||9e15)).map(t=>`<div class="a-t${t.st==='done'?' dn':''}"><span>${esc(t.t||'Untitled')}</span><span>${esc(fd(t.due))}</span></div>`).join('')).join('')||'<p style="margin-top:16px">No tasks yet.</p>')}
  load()}
 document.addEventListener('DOMContentLoaded',ui)})();
 </script></head><body>
@@ -493,19 +501,23 @@ async function gmailToken(){if(window.dsNative)return dsNative.gmailToken();
 // Gmail's search also matches display names, so check the real address. Quoted names go first because they can hold anything.
 const fromCanvas=f=>{const s=f.replace(/"(?:[^"\\]|\\.)*"/g,'').trim(),a=s.includes('<')?(s.match(/^[^<>]*<([^<>\s]+)>$/)||[])[1]:s;return/^[^@\s]+@(?:[\w-]+\.)*instructure\.com$/i.test(a||'')};
 const faked=(m,hd)=>/\bdmarc=fail\b/i.test(hd(m,'authentication-results'));
-async function syncGmail(q){if(syncGmail.busy)return;syncGmail.busy=1;
- try{const tok=await gmailToken(),H={headers:{Authorization:'Bearer '+tok}},G='https://gmail.googleapis.com/gmail/v1/users/me/messages',api=async u=>{const r=await fetch(u,H),j=await r.json();if(j.error)throw Error(j.error.message||'Gmail error');return j};
+// Does up to n jobs at a time and keeps the order of the results.
+async function pool(list,n,job){const out=[];let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<list.length){const k=i++;out[k]=await job(list[k])}}));return out}
+// The first check of an account reads 90 days. Later ones only read what came in since the last check, with two days to spare. all=1 starts over.
+async function syncGmail(q,all){if(syncGmail.busy)return;syncGmail.busy=1;if(!q)toast('Checking Gmail...');
+ try{const tok=await gmailToken(),H={headers:{Authorization:'Bearer '+tok}},G='https://gmail.googleapis.com/gmail/v1/users/me/messages',api=async(u,again)=>{const r=await fetch(u,H);if(r.status===429&&!again){await new Promise(x=>setTimeout(x,1500));return api(u,1)}const j=await r.json();if(j.error)throw Error(j.error.message||'Gmail error');return j};
   if(!window.dsNative&&!S.cfg.gmEmail){try{S.cfg.gmEmail=(await api('https://gmail.googleapis.com/gmail/v1/users/me/profile')).emailAddress||''}catch(e){}}
-  const l=await api(G+'?maxResults=100&q='+encodeURIComponent('from:instructure.com newer_than:90d')),hd=(m,k)=>((m.payload&&m.payload.headers||[]).find(h=>h.name.toLowerCase()===k)||{}).value||'';
-  const meta=await Promise.all((l.messages||[]).map(m=>api(`${G}/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`)));
+  const since=!all&&S.cfg.gmEmail&&S.cfg.gmFor===S.cfg.gmEmail&&S.cfg.gmAt>Date.now()-88*864e5?'after:'+Math.floor(S.cfg.gmAt/1000-2*86400):'newer_than:90d';
+  const l=await api(G+'?maxResults=100&q='+encodeURIComponent('from:instructure.com '+since)),hd=(m,k)=>((m.payload&&m.payload.headers||[]).find(h=>h.name.toLowerCase()===k)||{}).value||'';
+  const meta=await pool(l.messages||[],8,m=>api(`${G}/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`));
   const cand=meta.filter(m=>{const s=hd(m,'subject');return fromCanvas(hd(m,'from'))&&CV.maybe.test(s)&&(!CV.other.test(s)||CV.created.test(s)||CV.changed.test(s)||CV.remind.test(s))}).sort((a,b)=>a.internalDate-b.internalDate);
   let n=0,u=0,v=0,skipped=meta.length-cand.length;const gone=S.cfg.gone||[];
-  for(const c of cand){const m=await api(`${G}/${c.id}?format=full`),p=parseCanvas(hd(m,'subject'),hd(m,'from'),bodyOf(m.payload),+m.internalDate);if(!p){skipped++;continue}
+  for(const m of await pool(cand,8,c=>api(`${G}/${c.id}?format=full`))){const p=parseCanvas(hd(m,'subject'),hd(m,'from'),bodyOf(m.payload),+m.internalDate);if(!p){skipped++;continue}
    if(gone.includes(p.key))continue;const ex=S.tasks.find(x=>x.key===p.key),due=p.due?p.due.toISOString():null;
    if(ex){if(due&&ex.st!=='done'&&ex.due!==due&&faked(m,hd))v++;else if(due&&ex.st!=='done'&&ex.due!==due){ex.due=due;ex.nf=0;u++}}else n+=add({key:p.key,t:p.title,course:p.course,due,st:'inbox',src:'Canvas email',sub:hd(m,'subject'),em:+m.internalDate})}
-  S.cfg.gmAt=Date.now();save();if(!q||n||u)toast(`Canvas assignments from Gmail: ${n} waiting for your OK${u?`, ${u} due date${u>1?'s':''} updated`:''}${!n&&!u&&!v?'. Nothing new.':'.'}${v?` ${v} due date change${v>1?'s':''} could not be verified. Check Canvas.`:''}`);render()}
+  S.cfg.gmAt=Date.now();S.cfg.gmFor=S.cfg.gmEmail;save();if(!q||n||u)toast(`Canvas assignments from Gmail: ${n} waiting for your OK${u?`, ${u} due date${u>1?'s':''} updated`:''}${!n&&!u&&!v?'. Nothing new.':'.'}${v?` ${v} due date change${v>1?'s':''} could not be verified. Check Canvas.`:''}`);render()}
  catch(e){const t=nerr(e);if(!q)toast(/invalid_grant/.test(t)?'Gmail access expired. Tap Connect Google again.':'Gmail: '+t)}finally{syncGmail.busy=0}}
-async function connectGoogle(){if(!window.dsNative)return syncGmail();toast('Your browser will open. Approve read-only Gmail access, then come back.');
+async function connectGoogle(){if(!window.dsNative)return syncGmail(0,1);toast('Your browser will open. Approve read-only Gmail access, then come back.');
  try{const r=await dsNative.gmailConnect();S.cfg.gmOk=1;S.cfg.gmKeys=1;S.cfg.gmAdv=0;S.cfg.gmEmail=r.email||'';save();toast('Google connected');render();syncGmail()}catch(e){toast('Could not connect: '+nerr(e))}}
 async function gmailConnect(){const id=$('#gdid').value.trim(),sec=$('#gsec').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(id))return toast('That is not a Client ID. It ends in .apps.googleusercontent.com');if(!sec)return toast('Paste the client secret too');
  toast('Your browser will open. Approve read-only Gmail access, then come back.');

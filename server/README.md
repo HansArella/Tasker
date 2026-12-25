@@ -27,7 +27,7 @@ The database is in eastern North America. The Worker setting `placement: { regio
 
 ## Endpoints
 - `POST /api/signup` `{ name, password, email? }` → `{ token, user }`
-- `POST /api/login` `{ name, password }` → `{ token, user }`
+- `POST /api/login` `{ name, password }` → `{ token, mustChange, user, data }` (no `data` with a temporary password)
 - `POST /api/logout`
 - `GET /api/me`
 - `POST /api/password` `{ current, password }` changes your own password and ends your other sessions
