@@ -12,6 +12,7 @@ if([0,6].some(m=>new Date(2026,m,1).getTimezoneOffset()!==-480)){const D=Date,H=
  window.Date=T}
 document.documentElement.dataset.theme=localStorage.dsTheme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<script src="oops.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--bg:#f2f3f5;--sf:#fff;--ink:#111318;--mut:#6a7080;--hair:#e2e4e9;--soft:#eceef2;--ac:#ff4a1c;--onA:#fff;--red:#e5334b;--hl:#ffe14d;--ts:80%;--tb:92%;--tx:30%;--ccl:44%;--f:"Bricolage Grotesque",system-ui,-apple-system,"Noto Sans TC",sans-serif;--paper:var(--bg);--rule:var(--hair);--green:var(--ink);--pri:var(--ac);--onP:var(--onA);--h:var(--f)}
@@ -94,7 +95,7 @@ async function api(method,path,body){let r;try{r=await fetch(API+path,{method,he
 // Saves only when something changed since the last save, one at a time. No connection: tries again, waiting longer each time. Refused: says so and waits for the next change.
 let sent='',busy=null,wait=8e3,retryAt=0;
 async function pushState(){while(busy)await busy;if(!pend)return;const now=JSON.stringify(pend);if(now===sent){dirty=false;return}
- busy=api('PUT','/api/state',{data:now}).then(()=>{sent=now;dirty=false;wait=8e3},e=>{const no=e.status>=400&&e.status<500&&e.status!==429;dirty=!no;retryAt=Date.now()+wait;wait=Math.min(wait*2,3e5);if(no&&typeof toast==='function')toast('Your last change was not saved. '+e.message)}).finally(()=>{busy=null});
+ busy=api('PUT','/api/state',{data:now}).then(()=>{sent=now;dirty=false;wait=8e3},e=>{const no=e.status>=400&&e.status<500&&e.status!==429;dirty=!no;retryAt=Date.now()+wait;wait=Math.min(wait*2,3e5);if(e.status===401){dirty=false;LS.removeItem('ds_tok');LS.removeItem('ds_cache');OOPS('ended',{note:'Your last change was not saved.'})}else if(e.status===413)OOPS('toobig',{go(){}});else if(no&&typeof toast==='function')toast('Your last change was not saved. '+e.message)}).finally(()=>{busy=null});
  await busy}
 // Signing out shows the login page at once. The server is told right after, or at the next visit if there is no connection.
 async function signOut(){if(TOK)LS.ds_out=TOK;TOK='';for(const k of['ds_tok','ds_cache'])LS.removeItem(k);location.reload()}
@@ -182,7 +183,7 @@ const INK='#1c1233';
 const PAL={arm:'#ff6f9c',bal:'#E8B83A',gnd:'#ff6f9c',way:'#F7F2FF'};
 const EYE_E='M164 151.5C169 145.2 183 143.4 192 150.6C185 157.6 171 158.4 164 151.5Z';
 const eye=m=>`<g class="${m?'eR':'eL'}"${m?' transform="translate(400,0) scale(-1,1)"':''}><path class="ew" d="${EYE_E}" fill="#FBF3E6"/><g clip-path="url(#eC)"><g class="iris"><circle cx="178" cy="151" r="5" fill="#4a2f22"/><circle cx="178" cy="151" r="2.3" fill="${INK}"/><circle cx="176.3" cy="149.2" r="1.1" fill="#fff"/></g><g class="lid"><path d="M158 120H198V152.6C190 160 168 160 158 152.6Z" fill="#edcfa4"/><path d="M164.5 151.2C171 154.8 185 155.2 191.5 150.6" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/></g></g><path d="M164 151.5C169 145.2 183 143.4 192 150.6" fill="none" stroke="#edcfa4" stroke-width="1.6"/><g class="ul"><path d="M163.4 151.8C169 144.6 183 142.6 192.2 150.2" fill="none" stroke="${INK}" stroke-width="2.1" stroke-linecap="round"/></g></g>`;
-const MONA=()=>`<svg id="ml" viewBox="0 0 400 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="An illustrated Mona Lisa"><defs><clipPath id="eC"><path d="${EYE_E}"/></clipPath></defs>
+const MONA=window.DSMONA=()=>`<svg id="ml" viewBox="0 0 400 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="An illustrated Mona Lisa"><defs><clipPath id="eC"><path d="${EYE_E}"/></clipPath></defs>
 <rect width="400" height="520" fill="#8a72ff"/><rect y="120" width="400" height="80" fill="#ff8db0"/><rect y="190" width="400" height="70" fill="#ffb59b"/>
 <path d="M0 205L38 150L70 188L112 118L152 176L192 140L238 192L290 128L342 182L400 150V270H0Z" fill="#7257FF" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
 <path d="M0 245L58 205L108 238L170 208L232 250L300 214L362 252L400 232V310H0Z" fill="#4b36b5" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
@@ -233,7 +234,7 @@ let GCFG=null;const getCfg=async()=>{if(GCFG)return GCFG;try{const r=await fetch
 const webToken=id=>new Promise((res,rej)=>{if(!window.google||!google.accounts)return rej(Error('Google sign-in did not load. Check your internet connection.'));
  google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/gmail.readonly',callback:t=>t.access_token?res(t):rej(Error(t.error_description||t.error||'Sign-in failed')),error_callback:e=>rej(Error(e.type==='popup_closed'?'The Google window was closed.':(e.type||'Sign-in cancelled')))}).requestAccessToken({prompt:'select_account'})});
 function start(sync){const L=document.getElementById('ds-lock');if(L)L.remove();document.getElementById('adbtn').hidden=!ME||ME.role!=='admin';document.body.style.overflow='';if(!LS.dsTheme)LS.dsTheme='artwork';document.documentElement.dataset.theme=LS.dsTheme;
- const a=document.createElement('script');a.textContent=document.getElementById('ds-app').textContent;document.body.appendChild(a);
+ const a=document.createElement('script');a.textContent=document.getElementById('ds-app').textContent;document.body.appendChild(a);if(!document.querySelector('#tabs button'))return OOPS('crash');
  const s=document.createElement('script');s.src='duesheet-skin.js';document.body.appendChild(s);
  let last=Date.now();['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,()=>last=Date.now(),{passive:true}));
  setInterval(()=>{const m=DSLOCK.getAuto();if(m&&Date.now()-last>m*6e4)DSLOCK.lock()},15000);
@@ -292,31 +293,31 @@ function panelInner(setup){return `<h1>Due Sheet</h1><p class="sub">${setup?'Cre
  <button class="go" id="go" type="button">${setup?'Create account':'Open the door'}</button><div class="e" id="er" role="alert"></div>
  ${setup?'':`<button class="fgt" id="fg" type="button">Forgot password?</button>`}
  <button class="fgt" id="mode" type="button">${setup?'I already have an account':'New here? Create an account'}</button>`;}
-function ui(){document.body.style.overflow='hidden';
+function ui(){const see=(location.hash.match(/^#error-(\w+)$/)||[])[1];if(see&&Object.hasOwn(OOPS.kinds,see))return OOPS(see,{preview:1,detail:see==='gmailother'?'The message from Google appears here.':'',until:see==='locked'?Date.now()+9e5:0,go(){location.hash='';location.reload()}});
+ document.body.style.overflow='hidden';
  if(TOK){document.body.style.overflow='';resume();return}
  room()}
 // Never open with an empty or stale list when the load fails: the next save would overwrite the tasks on the server.
 let early=TOK?api('GET','/api/state'):null;if(early)early.catch(()=>{}); // asked while the page is still loading
-async function loadState(){const q=early||api('GET','/api/state');early=null;const r=await q;let s;try{s=JSON.parse(r.data||'{}')}catch(e){throw new Error('The saved tasks could not be read.')}if(r.user)ME=r.user;s=tidy(s);sent=JSON.stringify(s);return s}
+async function loadState(){const q=early||api('GET','/api/state');early=null;const r=await q;let s;try{s=JSON.parse(r.data||'{}')}catch(e){throw Object.assign(new Error('The saved tasks could not be read.'),{kind:'unreadable'})}if(r.user)ME=r.user;s=tidy(s);sent=JSON.stringify(s);return s}
 // Refresh: show this browser's copy of the last tasks at once, locked, until the server's copy replaces it.
 async function resume(){let c=null;const main=document.getElementById('main'),lock=v=>{for(const i of['main','fab'])document.getElementById(i).inert=v};lock(true);
  try{c=LS.ds_cache&&tidy(JSON.parse(LS.ds_cache))}catch(e){}
  if(c){window.__DS_STATE=c;start(false)}else main.innerHTML='<p class="m" role="status">Loading your tasks...</p>';
- let s;try{s=await loadState()}catch(e){if(e.status===403)return signOut();if(e.status!==401)return room(nerr(e));LS.removeItem('ds_tok');LS.removeItem('ds_cache');return location.reload()}
+ let s;try{s=await loadState()}catch(e){if(e.status===403)return signOut();if(e.status===401){TOK='';LS.removeItem('ds_tok');LS.removeItem('ds_cache');return OOPS('ended')}return OOPS(OOPS.of(e)||'problem',{code:e.status,out:signOut})}
  ready=true;pend=s;try{LS.ds_cache=JSON.stringify(s)}catch(e){}
  if(c){document.getElementById('adbtn').hidden=ME.role!=='admin';const same=JSON.stringify(S)===sent;S=s;if(!same)render();onReady()}else{main.innerHTML='';window.__DS_STATE=s;start(false)}
  lock(false);if(NATIVE())setTimeout(()=>syncGmail(1),1500)}
-function room(stuck){let setup=!LS.ds_name;document.body.style.overflow='hidden';document.documentElement.dataset.theme='artwork';
+function room(){let setup=!LS.ds_name;document.body.style.overflow='hidden';document.documentElement.dataset.theme='artwork';
  document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&display=swap"><style>'+CSS+'</style>');
  const d=document.createElement('div');d.id='ds-lock';
  d.innerHTML=`<div class="gal"><div class="fr">${MONA()}</div><div class="pl">La Gioconda, reimagined<small>ink and flat colour, after Leonardo</small></div></div>
  <div class="stage"><div class="door" id="door"><div class="behind" id="behind">${BEHIND()}<div class="cp" id="cp"><h2>Connect to Google</h2><p>Choose the account that receives your Canvas emails.</p><div id="cf" hidden></div><button class="gb" id="gb" type="button">${GLOGO}<span>Continue with Google</span></button><div class="e" id="cpe"></div><button class="sk" id="sk" type="button">Skip for now</button></div><div class="cp" id="op"></div></div>
- <div class="panel" id="panel">${stuck?`<h1>Due Sheet</h1><p class="sub">Your tasks could not load. They are safe on the server.</p><button class="go" id="again" type="button">Try again</button><div class="e" role="alert">${esc(stuck)}</div><button class="fgt" id="out" type="button">Sign out</button>`:panelInner(setup)}</div>
+ <div class="panel" id="panel">${panelInner(setup)}</div>
  <div class="leaf L">${LEAF(0)}</div><div class="leaf R">${LEAF(1)}</div>${FRAME()}</div></div>`;
  document.body.appendChild(d);artBg(d);
  const $=i=>d.querySelector('#'+i),ml=d.querySelector('#ml'),door=$('door'),panel=$('panel');let busy=false;
  addEventListener('pointermove',e=>{if(!ml.isConnected)return;const r=ml.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height*.29,c=v=>Math.max(-1,Math.min(1,v/300));ml.style.setProperty('--ix',c(e.clientX-cx));ml.style.setProperty('--iy',c(e.clientY-cy))});
- if(stuck){$('again').onclick=()=>location.reload();$('out').onclick=signOut;$('again').focus();return}
  const eyes=v=>{ml.classList.toggle('closed',v===1);ml.classList.toggle('peek',v===.5)};
  const fail=m=>{const er=$('er');if(er)er.textContent=m;panel.classList.remove('bad');void panel.offsetWidth;panel.classList.add('bad');eyes(0);ml.classList.add('sad');setTimeout(()=>ml.classList.remove('sad'),1500)};
  function bind(){const p1=$('p1'),nmI=$('nm');
@@ -336,7 +337,7 @@ function room(stuck){let setup=!LS.ds_name;document.body.style.overflow='hidden'
    if(setup2){if(pw!==$('p2').value){fail('The two passwords do not match.');return}res=await api('POST','/api/signup',{name,password:pw})}
    else{res=await api('POST','/api/login',{name,password:pw})}
    LS.removeItem('ds_cache');TOK=res.token;LS.ds_tok=TOK;early=res.data?Promise.resolve(res):null;LS.ds_name=name;ME=res.user;okk=true;if(res.mustChange)await ownPw(pw);await opened(pw)}
-  catch(e){fail(nerr(e))}
+  catch(e){const k=!okk&&(e.status===undefined||e.status===429||e.status>=500)&&/^No connection|^Too many|^Server error/.test(e.message)&&OOPS.of(e);if(k)OOPS(k,{code:e.status,until:OOPS.until(e.message),go(){const f=$('p1');if(f)f.focus()},goText:k==='server'||k==='problem'||k==='offline'?'Back to the form':''});else fail(nerr(e))}
   finally{busy=false;if(!okk){const g=$('go');if(g){g.disabled=false;g.textContent=label}}}}
  function ownPw(cur){return new Promise(res=>{eyes(0);panel.innerHTML=`<h1>Due Sheet</h1><p class="sub">Your admin set your password. Choose your own password to open your tasks.</p>
  <div class="fld"><label for="np1">New password</label><input id="np1" type="password" autocomplete="new-password" placeholder="6+ characters"></div><div class="fld"><label for="np2">Repeat new password</label><input id="np2" type="password" autocomplete="new-password"></div>
@@ -390,7 +391,7 @@ function adminApp(){const theme=document.documentElement.dataset.theme;document.
  function card(u){const c=u.counts||{total:0,done:0,overdue:0},adm=u.role==='admin',me=ME&&u.id===ME.id,at=`data-id="${esc(u.id)}" data-name="${esc(u.name)}"`;return `<div class="a-card${adm?' adm':''}"><div class="a-top"><b>${esc(u.name)}</b>${adm?`<span class="a-tag">${me?'Admin, you':'Admin'}</span>`:''}</div>${u.email?`<div class="a-mail">${esc(u.email)}</div>`:''}
   <div class="a-stat"><span><b>${c.total}</b> ${c.total===1?'task':'tasks'}</span><span><b>${c.done}</b> done</span><span class="${c.overdue?'od':''}"><b>${c.overdue}</b> overdue</span><span>Active ${fmtAgo(u.last_active)}</span></div>
   <div class="a-row">${adm?'':`<button class="a-btn" type="button" data-act="view" ${at}>View as</button>`}<button class="a-btn" type="button" data-act="reset" ${at}>Reset password</button>${adm?'':`<button class="a-btn red" type="button" data-act="del" ${at}>Delete</button>`}</div></div>`}
- let ask=0;async function load(){const mine=++ask;draw(lastUsers);let us;try{us=(await api('GET','/api/admin/users')).users||[]}catch(e){if(mine!==ask)return false;if(lastUsers){toast(nerr(e));return false}body.innerHTML='<div class="a-note"><p>'+esc(nerr(e))+'</p><div class="a-row" style="margin-top:12px"><button class="a-btn" id="mine" type="button">My tasks</button><button class="a-btn" id="retry" type="button">Try again</button><button class="a-btn red" id="out" type="button">Sign out</button></div></div>';document.getElementById('mine').onclick=leave;document.getElementById('retry').onclick=load;document.getElementById('out').onclick=DSLOCK.lock;return false}
+ let ask=0;async function load(){const mine=++ask;draw(lastUsers);let us;try{us=(await api('GET','/api/admin/users')).users||[]}catch(e){if(mine!==ask)return false;if(lastUsers){toast(nerr(e));return false}const k=OOPS.of(e)||'problem';if(k==='ended'){LS.removeItem('ds_tok');LS.removeItem('ds_cache');OOPS(k)}else OOPS(k,{code:e.status,go:k==='noentry'?leave:load,out:k==='noentry'?0:DSLOCK.lock});return false}
   if(mine===ask&&root.isConnected)draw(lastUsers=us);return true}
  function draw(list){const us=list||[];
   const st=us.filter(u=>u.role!=='admin').length;
@@ -412,6 +413,7 @@ function adminApp(){const theme=document.documentElement.dataset.theme;document.
  load()}
 document.addEventListener('DOMContentLoaded',ui)})();
 </script></head><body>
+<noscript><div style="position:fixed;inset:0;z-index:9;background:#5b47d6;color:#fff;display:grid;place-content:center;padding:32px;font:18px/1.5 system-ui,sans-serif"><h1 style="margin:0 0 8px;font-size:34px">Turn on JavaScript</h1><p style="margin:0;max-width:44ch">Due Sheet needs JavaScript to show your tasks. Turn it on for this site in your browser settings, then reload the page.</p></div></noscript>
 <header><div><h1><span id="dt"></span></h1><p id="sm"></p></div><div class="tools"><button class="ghost" onclick="go('link')">Accounts</button><button class="ghost" id="adbtn" onclick="DSLOCK.admin()" hidden>Admin</button><div class="seg" id="th"></div></div></header>
 <main id="main"></main><button id="fab" onclick="openAdd()" aria-label="New task">+</button><nav id="tabs"></nav><div id="modal"></div><div id="toast"></div>
 <script type="text/plain" id="ds-app">
@@ -579,7 +581,7 @@ async function pool(list,n,job){const out=[];let i=0;await Promise.all(Array.fro
 // The first check of an account reads 90 days. Later ones only read what came in since the last check, with two days to spare. all=1 starts over.
 const MAILV='2|'; // raise it when emails are read differently: the next check then goes through the 90 days again
 async function syncGmail(q,all){if(syncGmail.busy)return;syncGmail.busy=1;if(!q)toast('Checking Gmail...');
- try{const tok=await gmailToken(),H={headers:{Authorization:'Bearer '+tok}},G='https://gmail.googleapis.com/gmail/v1/users/me/messages',api=async(u,again)=>{const r=await fetch(u,H);if(r.status===429&&!again){await new Promise(x=>setTimeout(x,1500));return api(u,1)}const j=await r.json();if(j.error)throw Error(j.error.message||'Gmail error');return j};
+ try{const tok=await gmailToken(),H={headers:{Authorization:'Bearer '+tok}},G='https://gmail.googleapis.com/gmail/v1/users/me/messages',api=async(u,again)=>{const r=await fetch(u,H);if(r.status===429&&!again){await new Promise(x=>setTimeout(x,1500));return api(u,1)}const j=await r.json();if(j.error)throw Object.assign(Error(j.error.message||'Gmail error'),{code:j.error.code});return j};
   if(!window.dsNative&&!S.cfg.gmEmail){try{S.cfg.gmEmail=(await api('https://gmail.googleapis.com/gmail/v1/users/me/profile')).emailAddress||''}catch(e){}}
   const since=!all&&S.cfg.gmEmail&&S.cfg.gmFor===MAILV+S.cfg.gmEmail&&S.cfg.gmAt>Date.now()-88*864e5?'after:'+Math.floor(S.cfg.gmAt/1000-2*86400):'newer_than:90d';
   const l=await api(G+'?maxResults=100&q='+encodeURIComponent('from:instructure.com '+since)),hd=(m,k)=>((m.payload&&m.payload.headers||[]).find(h=>h.name.toLowerCase()===k)||{}).value||'';
@@ -590,7 +592,10 @@ async function syncGmail(q,all){if(syncGmail.busy)return;syncGmail.busy=1;if(!q)
    if(gone.includes(p.key))continue;const ex=S.tasks.find(x=>x.key===p.key),due=p.due?p.due.toISOString():null;
    if(ex){if(due&&ex.st!=='done'&&ex.due!==due&&faked(m,hd))v++;else if(due&&ex.st!=='done'&&ex.due!==due){ex.due=due;ex.nf=0;u++}}else n+=add({key:p.key,t:p.title,course:p.course,due,st:'inbox',src:'Canvas email',sub:hd(m,'subject'),em:+m.internalDate})}
   S.cfg.gmAt=Date.now();S.cfg.gmFor=MAILV+S.cfg.gmEmail;save();if(!q||n||u)toast(`Canvas assignments from Gmail: ${n} waiting for your OK${u?`, ${u} due date${u>1?'s':''} updated`:''}${!n&&!u&&!v?'. Nothing new.':'.'}${v?` ${v} due date change${v>1?'s':''} could not be verified. Check Canvas.`:''}`);render()}
- catch(e){const t=nerr(e);if(!q)toast(/invalid_grant/.test(t)?'Gmail access expired. Tap Connect Google again.':'Gmail: '+t)}finally{syncGmail.busy=0}}
+ catch(e){syncGmail.busy=0;gmailOops(e,q)}finally{syncGmail.busy=0}}
+// q: nobody asked for this check, so only say what you have to fix yourself
+function gmailOops(e,q){const k=OOPS.gmail(e),t=nerr(e);if(!k){if(!q)toast('The Google window was closed');return}if(k==='gmailended'||k==='gmaildenied')delete window.__DS_GTOKEN;if(q&&k!=='gmailoff'&&k!=='gmaildenied')return;
+ OOPS(k,{href:k==='gmailoff'?OOPS.enable(t):'',detail:k==='gmailother'?t:'',out(){},go:k==='gmailload'?null:()=>/Connect/.test(OOPS.kinds[k].go)?connectGoogle():syncGmail()})}
 async function connectGoogle(){if(!window.dsNative)return syncGmail(0,1);toast('Your browser will open. Approve read-only Gmail access, then come back.');
  try{const r=await dsNative.gmailConnect();S.cfg.gmOk=1;S.cfg.gmKeys=1;S.cfg.gmAdv=0;S.cfg.gmEmail=r.email||'';save();toast('Google connected');render();syncGmail()}catch(e){toast('Could not connect: '+nerr(e))}}
 async function gmailConnect(){const id=$('#gdid').value.trim(),sec=$('#gsec').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(id))return toast('That is not a Client ID. It ends in .apps.googleusercontent.com');if(!sec)return toast('Paste the client secret too');

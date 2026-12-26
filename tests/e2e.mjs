@@ -54,8 +54,8 @@ let eidReset=false;
 // ---- 5. too many wrong passwords ----
 {const {c,p}=await fresh();await p.goto(base);await p.waitForSelector('#ds-lock #nm');await p.click('#mode');
  await p.fill('#nm','Student1');
- for(let i=0;i<6;i++){await p.fill('#p1','wrong-pw-'+i);await p.click('#go');await p.waitForFunction(()=>!document.getElementById('go').disabled&&document.getElementById('er').textContent,{timeout:6000})}
- ok(/^Too many wrong tries\. Try again in 15 minutes\.$/.test(await p.textContent('#er')),'sixth wrong password shows the wait time');
+ for(let i=0;i<5;i++){await p.fill('#p1','wrong-pw-'+i);await p.click('#go');await p.waitForFunction(()=>!document.getElementById('go').disabled&&document.getElementById('er').textContent,{timeout:6000})}
+ await p.fill('#p1','wrong-pw-6');await p.click('#go');await p.waitForSelector('#oops[data-kind=locked]');ok(/Try again in 15 minutes/.test(await p.textContent('#oops')),'sixth wrong password shows the wait time');
  await c.close();}
 console.log('\n'+pass+' passed, '+fail+' failed');
 await b.close();process.exit(fail?1:0);
