@@ -70,8 +70,9 @@ summary:after{content:"";width:8px;height:8px;border:solid var(--mut);border-wid
 @media(min-width:1000px){.mc{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}}
 @media(max-width:640px){.mc>.cc{padding:12px 10px}.mc .cc h2{font-size:21px}.mh{gap:6px}.mday{min-height:64px;padding:3px 0;align-items:center}.mt{width:80%;height:5px;padding:0;font-size:0;border-radius:2px;background:hsl(var(--c) 70% var(--ccl))}.mm{font-size:11px;line-height:1;padding:0}.mm span{display:none}.mh .ghost{padding:0 12px}.tools{flex-wrap:wrap}}
 .ch{width:100%;display:block;margin:8px 0}.gl{stroke:var(--hair)}.vl{font:600 11px var(--f);fill:var(--ink)}.al{font:11px var(--f);fill:var(--mut)}
-#arena{position:relative;height:320px;border-radius:24px;background:var(--sf) radial-gradient(var(--hair) 1.5px,transparent 1.5px) 0 0/22px 22px;overflow:hidden;touch-action:manipulation}
-#dot{position:absolute;width:56px;height:56px;border-radius:50%;background:var(--ac)}
+.gm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:46px;align-items:center;margin:34px 0 26px;padding:0 14px}.gm .cc{margin:0;padding:22px}.gm .cc h2{margin:0 0 6px}.gm .gb{font-weight:600;color:var(--ink);margin:16px 0 0}.gm .gb b{font-size:34px;margin-left:8px;vertical-align:-4px}
+.gf2{width:min(78vw,400px,calc((100svh - 190px)*.77));aspect-ratio:400/520;border:3px solid #1c1233;box-shadow:0 0 0 9px #F2C94C,0 0 0 12px #1c1233,14px 18px 0 12px rgba(28,18,51,.22)}.gf2 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none;outline:0;scroll-margin:26px 0 118px}.gf2:focus-within{outline:3px solid #35D9E8;outline-offset:14px}
+@media(max-width:760px){.gm{grid-template-columns:minmax(0,1fr);justify-items:center;gap:38px;padding:0}}
 .cc{background:var(--sf);border-radius:20px;padding:2px 16px 16px;margin:14px 0}.cc h2{margin-top:14px}.cc p{color:var(--mut);margin:4px 0 12px}.cc a{color:var(--ac);font-weight:600}.fl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.fl input{flex:1 1 200px}
 .in>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}.in>:nth-child(2){animation-delay:.06s}.in>:nth-child(3){animation-delay:.12s}.in>:nth-child(n+4){animation-delay:.18s}@keyframes rise{from{opacity:0;transform:translateY(12px)}}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(420px,calc(100% - 28px));display:flex;padding:5px;background:var(--sf);border:1px solid var(--hair);border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.1);z-index:5}
@@ -108,7 +109,7 @@ const tidyTask=k=>{const o={...k};o.id=/^[\w-]{1,64}$/.test(str(k.id))?k.id:newI
  o.due=tidyDue(k.due);o.est=Math.max(0,num(k.est,30));o.st=['inbox','todo','done'].includes(k.st)?k.st:'todo';if('doneAt'in k)o.doneAt=num(k.doneAt,null);return o};
 const tidy=s=>{const o={...(s&&typeof s==='object'?s:{})},ids=new Set(),c={...(o.cfg&&typeof o.cfg==='object'?o.cfg:{})};
  o.tasks=(Array.isArray(o.tasks)?o.tasks:[]).filter(k=>k&&typeof k==='object'&&!Array.isArray(k)).map(k=>{const x=tidyTask(k);while(ids.has(x.id))x.id=newId();ids.add(x.id);return x});
- for(const f of['gid','gmEmail','gmFor'])if(f in c)c[f]=str(c[f]);for(const f of['gmAt','al'])if(f in c)c[f]=num(c[f],0);if('gone'in c&&!Array.isArray(c.gone))c.gone=[];o.cfg=c;o.best=num(o.best,0);return o};
+ for(const f of['gid','gmEmail','gmFor'])if(f in c)c[f]=str(c[f]);for(const f of['gmAt','al','catchBest'])if(f in c)c[f]=num(c[f],0);if('gone'in c&&!Array.isArray(c.gone))c.gone=[];o.cfg=c;o.best=num(o.best,0);return o};
 window.__DS_SIGNOUT=signOut;
 // Tasks saved in this browser before the server version: ds_data, encrypted with the key from ds_lock and the old password. Older still: plain "duesheet".
 const OLD=window.DSOLD={
@@ -442,7 +443,7 @@ function add(k){if(k.key&&S.tasks.some(x=>x.key===k.key))return 0;S.tasks.push({
 function ed(id,f,v){const k=S.tasks.find(x=>x.id===id);if(f==='st'&&v==='done')JD=id;k[f]=v;if(f==='st')k.doneAt=v==='done'?Date.now():null;if(f==='due'||f==='est')k.nf=0;save();render()}
 function del(id){const k=S.tasks.find(x=>x.id===id);if(k&&k.key)S.cfg.gone=(S.cfg.gone||[]).concat(k.key);S.tasks=S.tasks.filter(x=>x.id!==id);save();render()}
 function appr(id){S.tasks.forEach(k=>{if(k.st==='inbox'&&(!id||k.id===id))k.st='todo'});save();render()}
-function render(){const now=new Date(),o=S.tasks.filter(k=>k.st==='todo'&&k.due),od=o.filter(k=>new Date(k.due)<now).length,td=o.filter(k=>same(k.due,now)&&new Date(k.due)>=now).length,nx=o.filter(k=>startBy(k)>now).sort((a,b)=>startBy(a)-startBy(b))[0];
+function render(){if(tab!=='game')endGame();const now=new Date(),o=S.tasks.filter(k=>k.st==='todo'&&k.due),od=o.filter(k=>new Date(k.due)<now).length,td=o.filter(k=>same(k.due,now)&&new Date(k.due)>=now).length,nx=o.filter(k=>startBy(k)>now).sort((a,b)=>startBy(a)-startBy(b))[0];
  $('#dt').textContent=now.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'});
  $('#sm').textContent=`${td} due today${od?`, ${od} overdue`:''}.${nx?` Start “${nx.t}” at ${startBy(nx).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`:''}`;
  $('#th').innerHTML=[['light','Light'],['dark','Dark']].map(([v,n])=>`<button class="${th()===v?'on':''}" onclick="setTheme('${v}')">${n}</button>`).join('');
@@ -534,10 +535,11 @@ V.stats=m=>{const dy=n=>{const x=new Date();x.setHours(0,0,0,0);x.setDate(x.getD
  ot=dd.length?Math.round(100*dd.filter(k=>k.doneAt<=new Date(k.due)).length/dd.length):null,sum=a=>a.reduce((x,y)=>x+y,0);
  m.innerHTML=`<h2>Charts</h2><p>You finished ${sum(dn)} task${sum(dn)==1?'':'s'} this week${ot===null?'':`, ${ot}% of them on time`}. About ${(sum(ld)/60).toFixed(1)} hours of work are due in the next seven days.</p>
  <h2>Finished each day</h2>${chart(P.map(wd),dn,'var(--green)')}<h2>Minutes of work due</h2>${stack(F.map(wd),fc)}<div style="display:flex;gap:6px;flex-wrap:wrap">${[...new Set(fc.flat().map(k=>k.course).filter(Boolean))].map(chip).join('')}</div>`};
-V.game=m=>{m.innerHTML=`<h2>Dot tap <small>Score <b id="sc">0</b>, time <b id="tm">20</b>, best ${S.best}</small></h2><div id="arena"><button id="dot" aria-label="Dot"></button></div><p><button class="pri" id="go">Start</button></p>`;
- let s=0,t=20,iv=0;const d=$('#dot'),a=$('#arena'),mvd=()=>{d.style.left=Math.random()*(a.clientWidth-52)+'px';d.style.top=Math.random()*(a.clientHeight-52)+'px'};mvd();
- d.onclick=()=>{if(!iv)return;s++;$('#sc').textContent=s;mvd();d.animate([{transform:'scale(.4)'},{transform:'scale(1)'}],{duration:220,easing:'ease-out'})};
- $('#go').onclick=()=>{clearInterval(iv);s=0;t=20;$('#sc').textContent=0;$('#tm').textContent=20;iv=setInterval(()=>{if(!$('#tm')){clearInterval(iv);iv=0;return}t--;$('#tm').textContent=t;if(t<=0){clearInterval(iv);iv=0;if(s>S.best){S.best=s;save()}toast('Time. Score '+s)}},1000)}};
+// Play: the same game as on the error pages. A redraw must not end it, so it stays until you leave the tab.
+let GAME=null;const best=()=>S.cfg.catchBest||0;
+function endGame(){if(GAME){GAME.end();GAME=null}}
+V.game=m=>{if(GAME&&m.querySelector('canvas'))return;endGame();m.innerHTML=`<div class="gm"><div class="gf2"><canvas tabindex="0" role="img" aria-label="A game: move the cushion with the arrow keys and catch the falling paintings, but not the bombs"></canvas></div><section class="cc"><h2>Save the paintings</h2><p>They are falling off the wall. Catch them on the cushion, and dodge the bombs. Three mistakes end the game.</p><p>Use your mouse, your finger or the arrow keys.</p><p class="gb">Your best <b id="gbest">${best()}</b></p></section></div>`;
+ const c=m.querySelector('canvas');GAME=OOPS.play(c,()=>document.hidden||!!document.querySelector('#modal.on,#adm,#oops,#dp'),{wait:1,best,save:n=>{S.cfg.catchBest=n;save();const b=$('#gbest');if(b)b.textContent=n}});c.addEventListener('pointerdown',()=>c.scrollIntoView({block:'nearest'}))};
 const b64=d=>{try{return decodeURIComponent(escape(atob(d.replace(/-/g,'+').replace(/_/g,'/'))))}catch(e){return''}};
 function bodyOf(p){let t='',h='';(function w(x){const d=x.body&&x.body.data;if(x.mimeType==='text/plain'&&d)t+=b64(d);else if(x.mimeType==='text/html'&&d)h+=b64(d);(x.parts||[]).forEach(w)})(p);
  const s=t||h.slice(0,2e5).split(/<style/i).map((x,i)=>{if(!i)return x;const e=x.search(/<\/style>/i);return e<0?'':x.slice(e+8)}).join(' ').replace(/<(?:br|\/p|\/div|\/tr|\/li|\/h\d)[^<>]*>/gi,'\n').replace(/<[^<>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"');
