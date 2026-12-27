@@ -72,7 +72,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 // Errors you can only wait out get a small game: catch the falling paintings on the cushion, let the alarm clocks fall.
 const WAIT=['offline','server','problem','unreadable','crash','gmailoff','gmailbusy','gmailnet'];
 function play(c,paused){const x=c.getContext('2d'),W=400,H=520,Q=Math.min(3,Math.max(1,devicePixelRatio||1));c.width=W*Q;c.height=H*Q;const held={},cols=['#FF7043','#35D9E8','#C5F467','#FF4F87'];let raf=0,last=0,aim=null,next=.5,shake=0;
- const best=()=>+localStorage.ds_catch||0,G={score:0,lives:3,x:200,items:[],pops:[],t:0,over:false,step,draw:()=>draw(),stop(){cancelAnimationFrame(raf);raf=0},end(){G.stop();removeEventListener('keydown',key,true);removeEventListener('keyup',key,true)}};
+ const best=()=>{try{return+localStorage.ds_catch||0}catch(e){return 0}},G={score:0,lives:3,x:200,items:[],pops:[],t:0,over:false,step,draw:()=>draw(),stop(){cancelAnimationFrame(raf);raf=0},end(){G.stop();removeEventListener('keydown',key,true);removeEventListener('keyup',key,true)}};
  function begin(){Object.assign(G,{score:0,lives:3,over:false,t:0});G.items.length=G.pops.length=0;next=.5}
  function hit(){G.lives--;shake=.35;if(G.lives<=0){G.over=true;if(G.score>best())try{localStorage.ds_catch=String(G.score)}catch(e){}}}
  function step(dt){shake=Math.max(0,shake-dt);G.pops=G.pops.filter(p=>(p.l-=dt)>0);if(G.over)return;G.t+=dt;const d=(held.r?1:0)-(held.l?1:0);if(d){aim=null;G.x+=d*430*dt}else if(aim!==null)G.x+=(aim-G.x)*Math.min(1,dt*18);G.x=Math.max(50,Math.min(W-50,G.x));
