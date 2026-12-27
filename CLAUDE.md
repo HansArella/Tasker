@@ -4,7 +4,7 @@ Task planner that turns Canvas assignment emails into tasks. Live site: https://
 
 ## Files
 - `index.html`: the whole client. The first inline `<script>` is the login room, server sync and admin dashboard (`room`, `boot`, `adminApp`) and the import of old browser tasks (`DSOLD`). The `text/plain` block `#ds-app` is the task app; it is only started after sign-in.
-- `oops.js`: one page for every error, also used by `404.html`. Add new errors to `K` with a plain title, what happened, whether the tasks are safe, and what to click. Look at one with `#error-offline` (or another name from `K`) at the end of the address.
+- `oops.js`: one page for every error, also used by `404.html`. Add new errors to `K` with a plain title, what happened, whether the tasks are safe, and what to click. Look at one with `#error-offline` (or another name from `K`) at the end of the address. Errors people can only wait out (`WAIT`) offer a small game in the frame; leave it off errors they can fix themselves.
 - `duesheet-skin.js`: themes, including Artwork. The login page reads its background shader from here, so keep `const FS=` intact.
 - `google-config.json`: Google web client ID (public, not a secret).
 - `server/worker.js`, `server/schema.sql`: Cloudflare Worker `api` with D1 database `duesheet`. Pushing does NOT deploy it; deploy separately. See `server/README.md`.
