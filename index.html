@@ -70,6 +70,7 @@ summary:after{content:"";width:8px;height:8px;border:solid var(--mut);border-wid
 @media(min-width:1000px){.mc{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}}
 @media(max-width:640px){.mc>.cc{padding:12px 10px}.mc .cc h2{font-size:21px}.mh{gap:6px}.mday{min-height:64px;padding:3px 0;align-items:center}.mt{width:80%;height:5px;padding:0;font-size:0;border-radius:2px;background:hsl(var(--c) 70% var(--ccl))}.mm{font-size:11px;line-height:1;padding:0}.mm span{display:none}.mh .ghost{padding:0 12px}.tools{flex-wrap:wrap}}
 .ch{width:100%;display:block;margin:8px 0}.gl{stroke:var(--hair)}.vl{font:600 11px var(--f);fill:var(--ink)}.al{font:11px var(--f);fill:var(--mut)}
+#look{position:sticky;top:0;z-index:25;display:flex;justify-content:center;align-items:center;gap:16px;padding:9px 16px;background:#1c1233;color:#fff;font-weight:600;font-size:15px}#look~#fab,#look~main .xl{display:none!important}#look .sec{flex:none;background:#fff!important;color:#1c1233!important}
 .gm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:46px;align-items:center;margin:34px 0 26px;padding:0 14px}.gm .cc{margin:0;padding:22px}.gm .cc h2{margin:0 0 6px}.gm .gb{font-weight:600;color:var(--ink);margin:16px 0 0}.gm .gb b{font-size:34px;margin-left:8px;vertical-align:-4px}
 .gf2{width:min(78vw,400px,calc((100svh - 190px)*.77));aspect-ratio:400/520;border:3px solid #1c1233;box-shadow:0 0 0 9px #F2C94C,0 0 0 12px #1c1233,14px 18px 0 12px rgba(28,18,51,.22)}.gf2 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none;outline:0;scroll-margin:26px 0 118px}.gf2:focus-within{outline:3px solid #35D9E8;outline-offset:14px}
 @media(max-width:760px){.gm{grid-template-columns:minmax(0,1fr);justify-items:center;gap:38px;padding:0}}
@@ -297,6 +298,7 @@ function panelInner(setup){return `<h1>Due Sheet</h1><p class="sub">${setup?'Cre
 function ui(){const see=(location.hash.match(/^#error-(\w+)$/)||[])[1];if(see&&Object.hasOwn(OOPS.kinds,see))return OOPS(see,{preview:1,detail:see==='gmailother'?'The message from Google appears here.':'',until:see==='locked'?Date.now()+9e5:0,go(){location.hash='';location.reload()}});
  document.body.style.overflow='hidden';
  if(TOK){document.body.style.overflow='';resume();return}
+ if(navigator.onLine===false)return OOPS('offline');
  room()}
 // Never open with an empty or stale list when the load fails: the next save would overwrite the tasks on the server.
 let early=TOK?api('GET','/api/state'):null;if(early)early.catch(()=>{}); // asked while the page is still loading
@@ -305,10 +307,13 @@ async function loadState(){const q=early||api('GET','/api/state');early=null;con
 async function resume(){let c=null;const main=document.getElementById('main'),lock=v=>{for(const i of['main','fab'])document.getElementById(i).inert=v};lock(true);
  try{c=LS.ds_cache&&tidy(JSON.parse(LS.ds_cache))}catch(e){}
  if(c){window.__DS_STATE=c;start(false)}else main.innerHTML='<p class="m" role="status">Loading your tasks...</p>';
- let s;try{s=await loadState()}catch(e){if(e.status===403)return signOut();if(e.status===401){TOK='';LS.removeItem('ds_tok');LS.removeItem('ds_cache');return OOPS('ended')}return OOPS(OOPS.of(e)||'problem',{code:e.status,out:signOut})}
+ let s;try{s=await loadState()}catch(e){if(e.status===403)return signOut();if(e.status===401){TOK='';LS.removeItem('ds_tok');LS.removeItem('ds_cache');return OOPS('ended')}const k=OOPS.of(e)||'problem',show=()=>OOPS(k,{code:e.status,out:k==='offline'?c&&(()=>look(show)):signOut});return show()}
  ready=true;pend=s;try{LS.ds_cache=JSON.stringify(s)}catch(e){}
  if(c){document.getElementById('adbtn').hidden=ME.role!=='admin';const same=JSON.stringify(S)===sent;S=s;if(!same)render();onReady()}else{main.innerHTML='';window.__DS_STATE=s;start(false)}
  lock(false);if(NATIVE())setTimeout(()=>syncGmail(1),1500)}
+// No internet: the last tasks from this browser, to look at only. They stay locked, as while loading.
+function look(back){const b=document.createElement('div'),wake=()=>location.reload();b.id='look';b.setAttribute('role','status');b.innerHTML='<span>You are offline. These are your last tasks. They cannot be changed until you are back online.</span><button class="sec" type="button">Back</button>';document.querySelector('header').before(b);scrollTo(0,0);addEventListener('online',wake);b.querySelector('button').onclick=()=>{removeEventListener('online',wake);b.remove();back()}}
+if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)&&!NATIVE())addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); // the copy for offline use, see sw.js
 function room(){let setup=!LS.ds_name;document.body.style.overflow='hidden';document.documentElement.dataset.theme='artwork';
  document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;600&display=swap"><style>'+CSS+'</style>');
  const d=document.createElement('div');d.id='ds-lock';

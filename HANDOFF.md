@@ -32,6 +32,8 @@
 - `index.html`（**已於 2026-12-27 上線**）：Play 分頁改為接畫遊戲（接住掉落的畫、避開炸彈），取代 Dot tap；最高分存在帳號（`cfg.catchBest`），換裝置也看得到。
 - `tests/play.mjs`（16 項）：Play 分頁的測試。
 - `tests/errors.mjs`（48 項）：以上功能的測試。
+- `sw.js`、`index.html`（分支 `claude/offline`，**尚未上線**）：沒有網路也能開啟。裝置上保留一份程式（不含任務與帳號），有網路時一律先用最新版。離線時顯示離線頁面與小遊戲，也可唯讀查看上次的任務；恢復連線後自動開啟。新增網頁檔案時須加入 `sw.js` 的 `FILES`。
+- `tests/offline.mjs`（17 項）：以上功能的測試。
 - `google-config.json`：已填入 Web client ID，網站按一下即可選 Google 帳號。
 
 ## 已知 bug / 風險

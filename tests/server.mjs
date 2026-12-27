@@ -15,5 +15,11 @@ http.createServer(async(req,res)=>{try{
  const h={};resp.headers.forEach((v,k)=>h[k]=v);res.writeHead(resp.status,h);res.end(buf);
 }catch(e){res.writeHead(500);res.end(String(e))}}).listen(API_PORT,'127.0.0.1',()=>{});
 const MIME={'.html':'text/html','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
-http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);if(u==='/old.html'){r.writeHead(200,{'Content-Type':'text/html'});return r.end(old())}const f=path.join(root,path.normalize(u==='/'?'/index.html':u));if(!f.startsWith(root)||!fs.existsSync(f)){r.writeHead(404);return r.end()}
- let b=fs.readFileSync(f);if(f.endsWith('index.html'))b=b.toString().replaceAll('https://api.duesheet.workers.dev','http://127.0.0.1:'+API_PORT);r.writeHead(200,{'Content-Type':MIME[path.extname(f)]||'application/octet-stream'});r.end(b)}).listen(WEB_PORT,'127.0.0.1');
+// for the offline tests: a new version of the site, files that fail, and a site that is down or slow
+export const site={version:1,edit:{},fail:'',down:0,slow:0,hits:0};
+http.createServer(async(q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);site.hits++;if(u==='/old.html'){r.writeHead(200,{'Content-Type':'text/html'});return r.end(old())}
+ // the copy for offline use would answer in place of the pages that other tests change, so only SW=1 has it
+ if(u==='/sw.js'&&!process.env.SW){r.writeHead(404);return r.end()}if(site.slow)await new Promise(x=>setTimeout(x,site.slow));const name=u==='/'?'index.html':u.slice(1),f=path.join(root,path.normalize('/'+name));if(site.down||site.fail===name){r.writeHead(site.down||500);return r.end()}
+ if(!f.startsWith(root)||!fs.existsSync(f)||!fs.statSync(f).isFile()){r.writeHead(404,{'Content-Type':'text/html'});return r.end(process.env.SW?fs.readFileSync(path.join(root,'404.html')):'')}
+ let b=fs.readFileSync(f);if(site.edit[name])b=site.edit[name](b.toString());if(name==='index.html')b=b.toString().replaceAll('https://api.duesheet.workers.dev','http://127.0.0.1:'+API_PORT);const etag='"'+site.version+'-'+name+'"';if(q.headers['if-none-match']===etag){r.writeHead(304,{ETag:etag});return r.end()}
+ r.writeHead(200,{'Content-Type':MIME[path.extname(f)]||'application/octet-stream',...(process.env.SW?{ETag:etag,'Cache-Control':'no-cache'}:{})});r.end(b)}).listen(WEB_PORT,'127.0.0.1');
